@@ -78,10 +78,13 @@ and `zizmor.yml` by default, plus `ci.yml` and `release.yml` on request.
 ## Development
 
 ```sh
-bun run check   # typecheck + tests + self-audit
-zizmor .        # this repo follows its own rules
+bun run check    # type check, format check, oxlint, tests, strict self-audit
+bun run format   # format the code and docs with bun fmt
+zizmor .         # this repo follows its own rules
 ```
 
-This repo applies a 7-day dependency cooldown through `bunfig.toml` (DEP-02).
+`mise.toml` and `packageManager` in `package.json` pin Bun 1.4.5, and CI installs the
+same version. `bunfig.toml` applies a 7-day dependency cooldown (DEP-02) and makes
+`bun add` write exact versions.
 
 To add a reference or rule, see [guidelines/README.md](guidelines/README.md#adding-a-new-reference).
