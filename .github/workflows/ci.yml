@@ -25,7 +25,10 @@ jobs:
         with:
           bun-version: 1.4.5 # GHA-03: pin the toolchain
       - run: bun install --frozen-lockfile
+      # The same gate as `bun run check`, one step per check.
       - run: bun run typecheck
+      - run: bun run format:check
+      - run: bun run lint
       - run: bun test
       # Dogfood: this repo must pass its own audit, warnings included.
       - run: bun src/cli.ts audit . --strict --format github
