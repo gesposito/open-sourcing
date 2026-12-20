@@ -14,13 +14,13 @@ repositories get all of them on every plan. Source: GitHub Docs, checked 2026-11
 ([rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets),
 [environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)).
 
-| Control | Public repo | Private repo |
-| --- | --- | --- |
-| Repo rulesets (REPO-03…05, REL-06) | all plans | Pro, Team, Enterprise |
-| Org rulesets (REPO-06) | Team, Enterprise | Team, Enterprise |
-| Environments, environment secrets, deployment branches (REL-05, GHA-06) | all plans | Pro, Team, Enterprise |
-| Required reviewers, wait timers (REL-05) | all plans | Enterprise only |
-| Custom deployment protection rules (REL-07) | all plans | Enterprise only |
+| Control                                                                 | Public repo      | Private repo          |
+| ----------------------------------------------------------------------- | ---------------- | --------------------- |
+| Repo rulesets (REPO-03…05, REL-06)                                      | all plans        | Pro, Team, Enterprise |
+| Org rulesets (REPO-06)                                                  | Team, Enterprise | Team, Enterprise      |
+| Environments, environment secrets, deployment branches (REL-05, GHA-06) | all plans        | Pro, Team, Enterprise |
+| Required reviewers, wait timers (REL-05)                                | all plans        | Enterprise only       |
+| Custom deployment protection rules (REL-07)                             | all plans        | Enterprise only       |
 
 In practice, a private repo on GitHub Free can't enforce the REPO and REL rulesets or the
 release gate. Apply them after making the repo public, as part of the open-sourcing
@@ -29,7 +29,7 @@ checklist, and don't rely on them before then. `oss repo-check` reports these as
 
 ### REPO-01: Keep privileged accounts to a minimum (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 Few people hold org owner or repository admin. Most members get read or write access, and
 only to the repositories they work on. Review the owner and admin lists before going
@@ -37,7 +37,7 @@ public, and again periodically.
 
 ### REPO-02: Require strong 2FA (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 Turn on the org policy that requires 2FA, and accept nothing weaker than TOTP (no SMS).
 This is stricter than GitHub's default. Encourage passkeys or security keys now, and
@@ -45,7 +45,7 @@ require phishing-resistant methods once GitHub can enforce them.
 
 ### REPO-03: Protect the default branch with a ruleset (MUST)
 
-*Source: [Astral] (rulesets gist)*
+_Source: [Astral] (rulesets gist)_
 
 Ruleset [`branches-main`](../templates/rulesets/branches-main.json), which targets
 `~DEFAULT_BRANCH`:
@@ -60,7 +60,7 @@ CI are in place.
 
 ### REPO-04: Block branches that could leak security work (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 Rulesets [`no-push-advisory-branches`](../templates/rulesets/branches-disallow-advisory.json)
 (`advisory-*`, `ghsa-*`, `cve-*`) and
@@ -72,15 +72,15 @@ not in a public branch with a revealing name.
 
 ### REPO-05: Make tags immutable (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 Ruleset [`tags-are-immutable`](../templates/rulesets/tags-are-immutable.json), which targets
 `~ALL` tags, blocks deletion, update, and force push. Once a tag exists, it points at the
-same commit forever. Tag *creation* is gated separately by REL-06.
+same commit forever. Tag _creation_ is gated separately by REL-06.
 
 ### REPO-06: No bypass, and enforce at the org level (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 - Rulesets have an empty `bypass_actors` list, so admins cannot bypass them either.
 - Prefer **org-level** rulesets (they apply to many repos, and repo admins can't edit
@@ -89,15 +89,15 @@ same commit forever. Tag *creation* is gated separately by REL-06.
 
 ### REPO-07: Read-only default `GITHUB_TOKEN`, and Actions can't approve PRs (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
-In Settings → Actions → General (org and repo), set **Workflow permissions** to *Read
-repository contents and packages permissions* and leave *Allow GitHub Actions to create
-and approve pull requests* off. This backs up GHA-04.
+In Settings → Actions → General (org and repo), set **Workflow permissions** to _Read
+repository contents and packages permissions_ and leave _Allow GitHub Actions to create
+and approve pull requests_ off. This backs up GHA-04.
 
 ### REPO-08: Require SHA-pinned actions (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 In Settings → Actions → General, turn on **Require actions to be pinned to a full-length
 commit SHA** (API: `sha_pinning_required`). Unlike linting, this is enforced at run time
@@ -105,7 +105,7 @@ and covers nested actions. See GHA-02.
 
 ### REPO-09: Turn on Dependabot alerts (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 Turn on vulnerability alerts so known-vulnerable dependencies are flagged. Update
 automation is covered in [dependencies.md](dependencies.md) (DEP-01).

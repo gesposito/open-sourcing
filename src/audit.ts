@@ -1,11 +1,23 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { checkRepo } from "./rules/repo.ts";
-import { checkActionDefinition, workflowContext, workflowRules } from "./rules/workflow.ts";
+import {
+  checkActionDefinition,
+  workflowContext,
+  workflowRules,
+} from "./rules/workflow.ts";
 import { YamlSource } from "./source.ts";
 import { SEVERITY_ORDER, type Finding } from "./types.ts";
 
-const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "build", "target", "vendor", ".venv"]);
+const SKIP_DIRS = new Set([
+  "node_modules",
+  ".git",
+  "dist",
+  "build",
+  "target",
+  "vendor",
+  ".venv",
+]);
 
 export interface AuditResult {
   root: string;
@@ -17,13 +29,22 @@ export interface AuditResult {
 export function auditWorkflowText(file: string, text: string): Finding[] {
   const src = new YamlSource(file, text);
   if (src.parseError)
-    return [{ rule: "parse-error", guideline: "GHA-09", severity: "error", file, message: `Could not parse YAML: ${src.parseError}` }];
+    return [
+      {
+        rule: "parse-error",
+        guideline: "GHA-09",
+        severity: "error",
+        file,
+        message: `Could not parse YAML: ${src.parseError}`,
+      },
+    ];
   const ctx = workflowContext(src);
   if (!ctx) return [];
   const out: Finding[] = [];
   for (const rule of workflowRules) {
     rule.check(ctx, (f) => {
-      if (!src.isSuppressed(f.rule, f.guideline, f.line)) out.push({ ...f, file });
+      if (!src.isSuppressed(f.rule, f.guideline, f.line))
+        out.push({ ...f, file });
     });
   }
   return out;
@@ -34,12 +55,18 @@ export function auditActionText(file: string, text: string): Finding[] {
   if (src.parseError) return [];
   const out: Finding[] = [];
   checkActionDefinition(src, (f) => {
-    if (!src.isSuppressed(f.rule, f.guideline, f.line)) out.push({ ...f, file });
+    if (!src.isSuppressed(f.rule, f.guideline, f.line))
+      out.push({ ...f, file });
   });
   return out;
 }
 
-function findActionDefinitions(root: string, dir = root, depth = 0, out: string[] = []): string[] {
+function findActionDefinitions(
+  root: string,
+  dir = root,
+  depth = 0,
+  out: string[] = [],
+): string[] {
   if (depth > 6) return out;
   let entries;
   try {
@@ -61,13 +88,18 @@ function findActionDefinitions(root: string, dir = root, depth = 0, out: string[
 
 /** Audits a repository directory, or a single workflow file. */
 export function audit(target: string): AuditResult {
-  if (!existsSync(target)) throw new Error(`No such file or directory: ${target}`);
+  if (!existsSync(target))
+    throw new Error(`No such file or directory: ${target}`);
 
   if (statSync(target).isFile()) {
     const name = basename(target);
-    if (!/\.ya?ml$/.test(name)) throw new Error(`Not a YAML workflow or action file: ${target}`);
+    if (!/\.ya?ml$/.test(name))
+      throw new Error(`Not a YAML workflow or action file: ${target}`);
     const text = readFileSync(target, "utf8");
-    const findings = name === "action.yml" || name === "action.yaml" ? auditActionText(name, text) : auditWorkflowText(name, text);
+    const findings =
+      name === "action.yml" || name === "action.yaml"
+        ? auditActionText(name, text)
+        : auditWorkflowText(name, text);
     return { root: target, files: [name], findings: sortFindings(findings) };
   }
 
@@ -79,21 +111,33 @@ export function audit(target: string): AuditResult {
         .sort()
         .map((f) => join(".github", "workflows", f))
     : [];
-  const workflowTexts = workflows.map((f) => readFileSync(join(root, f), "utf8"));
+  const workflowTexts = workflows.map((f) =>
+    readFileSync(join(root, f), "utf8"),
+  );
 
   const findings: Finding[] = [];
-  workflows.forEach((f, i) => findings.push(...auditWorkflowText(f, workflowTexts[i]!)));
+  workflows.forEach((f, i) =>
+    findings.push(...auditWorkflowText(f, workflowTexts[i]!)),
+  );
 
   const actions = findActionDefinitions(root).map((p) => relative(root, p));
-  for (const f of actions) findings.push(...auditActionText(f, readFileSync(join(root, f), "utf8")));
+  for (const f of actions)
+    findings.push(...auditActionText(f, readFileSync(join(root, f), "utf8")));
 
   findings.push(...checkRepo({ root, workflows, workflowTexts }));
 
-  return { root, files: [...workflows, ...actions], findings: sortFindings(findings) };
+  return {
+    root,
+    files: [...workflows, ...actions],
+    findings: sortFindings(findings),
+  };
 }
 
 export function sortFindings(findings: Finding[]): Finding[] {
   return findings.sort(
-    (a, b) => a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0) || SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity],
+    (a, b) =>
+      a.file.localeCompare(b.file) ||
+      (a.line ?? 0) - (b.line ?? 0) ||
+      SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity],
   );
 }

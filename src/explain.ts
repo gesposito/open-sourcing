@@ -22,10 +22,17 @@ export function explain(idOrRule: string): string | undefined {
   if (start === -1) return undefined;
   const level = lines[start]!.match(/^#+/)![0].length;
   let end = start + 1;
-  while (end < lines.length && !(new RegExp(`^#{1,${level}}\\s`).test(lines[end]!) || lines[end] === "---")) end++;
+  while (
+    end < lines.length &&
+    !(new RegExp(`^#{1,${level}}\\s`).test(lines[end]!) || lines[end] === "---")
+  )
+    end++;
   return `${lines.slice(start, end).join("\n").trim()}\n\n(${doc})`;
 }
 
 export function listRules(): string {
-  return ALL_RULES.map((r) => `${r.guideline.padEnd(7)} ${r.id.padEnd(30)} ${r.severity.padEnd(8)} ${r.description}`).join("\n");
+  return ALL_RULES.map(
+    (r) =>
+      `${r.guideline.padEnd(7)} ${r.id.padEnd(30)} ${r.severity.padEnd(8)} ${r.description}`,
+  ).join("\n");
 }

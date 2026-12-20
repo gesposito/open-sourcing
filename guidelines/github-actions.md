@@ -21,17 +21,17 @@ Both should pass in CI. `oss init` installs a pinned zizmor workflow. See
 
 ### GHA-01: Do not use `pull_request_target` or `workflow_run` (MUST)
 
-*Sources: [Astral], [StarSling] #16 (stricter: banned outright)*
+_Sources: [Astral], [StarSling] #16 (stricter: banned outright)_
 
 Both triggers run with the base repository's privileges (a write token and secrets) while
 an outsider can influence their input. This makes "pwn requests" possible. Astral bans them
 across its whole organization. Nearly every use case has a safe alternative:
 
-| Want to… | Do this instead |
-| --- | --- |
-| Build or test contributor code | `pull_request` (read-only token, no secrets for forks) |
-| Report results back to the PR | [Job summaries](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary) or logs |
-| Comment, label, or triage third-party PRs | A GitHub App ([automation.md](automation.md), APP-01) |
+| Want to…                                  | Do this instead                                                                                                                    |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Build or test contributor code            | `pull_request` (read-only token, no secrets for forks)                                                                             |
+| Report results back to the PR             | [Job summaries](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary) or logs |
+| Comment, label, or triage third-party PRs | A GitHub App ([automation.md](automation.md), APP-01)                                                                              |
 
 Other events an outsider can trigger (`issue_comment`, `pull_request_review`, `issues`)
 must treat every input as untrusted data. Never check out, install, or execute anything
@@ -39,7 +39,7 @@ they point to.
 
 ### GHA-02: Pin every action and reusable workflow to a full commit SHA (MUST)
 
-*Sources: [Astral], [StarSling] #18*
+_Sources: [Astral], [StarSling] #18_
 
 Tags and branches can be changed after the fact (this is how the tj-actions compromise
 spread). Pin to the full 40-character SHA and keep the version as a trailing comment, so
@@ -61,7 +61,7 @@ Dependabot and Renovate can still propose updates:
 
 ### GHA-03: Review what pinned actions download at runtime (SHOULD)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 A pinned action can still fetch mutable content, such as "the latest release" of a
 binary. When you adopt an action, read what it downloads. Prefer actions that embed a
@@ -74,7 +74,7 @@ not `uvx zizmor`), and avoid action inputs that default to `latest`.
 
 ### GHA-04: Start every workflow at `permissions: {}` (MUST)
 
-*Sources: [Astral], [StarSling] #14 (stricter: `{}` rather than `contents: read`)*
+_Sources: [Astral], [StarSling] #14 (stricter: `{}` rather than `contents: read`)_
 
 Every workflow starts with no `GITHUB_TOKEN` permissions. Each job then asks for only the
 scopes it uses. A job-level block **replaces** the top-level one, so re-declare any read
@@ -102,7 +102,7 @@ jobs:
 
 ### GHA-05: Grant `id-token: write` only to the publishing job (MUST)
 
-*Source: [StarSling] #19*
+_Source: [StarSling] #19_
 
 An OIDC token is a publish credential for every registry that trusts the workflow. Declare
 `id-token: write` in the publishing job's `permissions:` and never at the top level, so
@@ -110,7 +110,7 @@ test, lint, and build jobs (which run dependency code) cannot mint one.
 
 ### GHA-06: Scope secrets to environments and steps (MUST)
 
-*Sources: [Astral], [StarSling] #15*
+_Sources: [Astral], [StarSling] #15_
 
 - Prefer short-lived OIDC credentials (Trusted Publishing, cloud OIDC roles) over stored
   secrets.
@@ -129,7 +129,7 @@ test, lint, and build jobs (which run dependency code) cannot mint one.
 
 ### GHA-07: Check out with `persist-credentials: false` (SHOULD)
 
-*Sources: [StarSling] #15 (credentials out of artifacts), zizmor `artipacked`*
+_Sources: [StarSling] #15 (credentials out of artifacts), zizmor `artipacked`_
 
 By default `actions/checkout` writes the token into `.git/config`, where later steps,
 artifacts, and caches can pick it up. Opt out unless the job really needs to `git push`:
@@ -142,37 +142,37 @@ artifacts, and caches can pick it up. Opt out unless the job really needs to `gi
 
 ### GHA-08: No caches in release or other privileged jobs (MUST)
 
-*Sources: [Astral], [StarSling] #17*
+_Sources: [Astral], [StarSling] #17_
 
 Caches are shared across trust boundaries. A PR job can write a cache entry that a release
 job later restores (cache poisoning). Jobs that publish, deploy, hold `id-token: write`, or
 use an `environment:` must not restore caches. Watch for actions that cache **by default**:
 
-| Action | Disable with |
-| --- | --- |
-| `actions/setup-node` (v5+) | `package-manager-cache: false` |
-| `astral-sh/setup-uv` | `enable-cache: false` |
-| `oven-sh/setup-bun` | `no-cache: true` |
+| Action                                                           | Disable with                                                 |
+| ---------------------------------------------------------------- | ------------------------------------------------------------ |
+| `actions/setup-node` (v5+)                                       | `package-manager-cache: false`                               |
+| `astral-sh/setup-uv`                                             | `enable-cache: false`                                        |
+| `oven-sh/setup-bun`                                              | `no-cache: true`                                             |
 | `actions/setup-python`, `actions/setup-go`, `actions/setup-java` | don't set `cache:` (`setup-go` caches unless `cache: false`) |
-| `actions/cache`, `Swatinem/rust-cache`, … | don't use them in these jobs |
+| `actions/cache`, `Swatinem/rust-cache`, …                        | don't use them in these jobs                                 |
 
 In ordinary CI, cache only inert dependency data (package stores), never executable
 workspace state or credentials.
 
 ### GHA-09: Run zizmor in CI and before pushing (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 [zizmor](https://github.com/zizmorcore/zizmor) finds template injection, excessive
 permissions, credential persistence, impostor commits, unpinned uses, dangerous triggers,
 and more. Run it on every PR (template: `templates/repo/.github/workflows/zizmor.yml`,
 with the zizmor version pinned) and locally (`zizmor .`). `oss audit` complements zizmor:
-it encodes *our* policy decisions (for example `permissions: {}` and no caches in release
+it encodes _our_ policy decisions (for example `permissions: {}` and no caches in release
 jobs), while zizmor provides the deep analysis.
 
 ### GHA-10: Use CI/CD for releases, and know its limits (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 Release from CI, never from a laptop (REL-10). Some tasks cannot be done safely in
 Actions, such as commenting on third-party PRs with a write token. Move those out
@@ -187,7 +187,7 @@ CI is easier to secure and review.
 
 ### GHA-20: Set `timeout-minutes` on every job (SHOULD)
 
-*Source: [StarSling] #11*
+_Source: [StarSling] #11_
 
 Without it, a hung job holds a runner for the 360-minute default. Size each limit from
 recent successful runtimes plus headroom, and add tighter step-level bounds on steps that
@@ -196,7 +196,7 @@ cannot set it. Set it inside the called workflow instead.
 
 ### GHA-21: Cancel superseded PR runs with `concurrency` (SHOULD)
 
-*Source: [StarSling] #7*
+_Source: [StarSling] #7_
 
 ```yaml
 concurrency:
@@ -209,43 +209,43 @@ the default branch or in release workflows.
 
 ### GHA-22: Filter triggers with `paths` / `paths-ignore` (MAY)
 
-*Source: [StarSling] #6*
+_Source: [StarSling] #6_
 
 Skip workflows that a change can't affect (for example docs-only changes). Don't
-path-filter a workflow whose job is a *required* check: if it never runs, the check never
+path-filter a workflow whose job is a _required_ check: if it never runs, the check never
 reports, and the PR is blocked. Make it pass trivially instead.
 
 ### GHA-23: Fetch only the history you need (SHOULD)
 
-*Source: [StarSling] #3*
+_Source: [StarSling] #3_
 
 The default `fetch-depth: 1` fits most jobs. Use `2` for a parent diff. Use `0` only for
 tooling that walks full history or tags (changelogs, `git describe`).
 
 ### GHA-24: Cache dependencies in CI, keyed on the lockfile (SHOULD)
 
-*Source: [StarSling] #2. Bounded by GHA-08.*
+_Source: [StarSling] #2. Bounded by GHA-08._
 
 Use the setup action's `cache:` input, or `actions/cache` keyed on
 `hashFiles('<lockfile>')`. This applies to test and lint jobs, never to release jobs.
 
 ### GHA-25: Parallelize long suites (MAY)
 
-*Source: [StarSling] #4, #5*
+_Source: [StarSling] #4, #5_
 
 Shard tests with a `matrix`. In monorepos, build and test only affected packages, and keep
 a mandatory full-run fallback so a resolution error never silently skips work.
 
 ### GHA-26: Keep advisory checks off the critical path (MAY)
 
-*Source: [StarSling] #8*
+_Source: [StarSling] #8_
 
 Slow, non-required checks that only produce advisory output (size reports, previews) can
 be narrowed or made async. Never de-scope a check that runs real tests.
 
 ### GHA-27: Poll for readiness instead of sleeping (SHOULD)
 
-*Source: [StarSling] #12, #13*
+_Source: [StarSling] #12, #13_
 
 Replace `sleep N` with bounded polling of the exact condition the test needs, and fail
 with diagnostics when the wait times out. Give service containers real healthchecks and
@@ -253,7 +253,7 @@ start them with `docker compose up -d --wait`.
 
 ### GHA-28: Right-size runners and watch queue time (MAY)
 
-*Source: [StarSling] #9, #10*
+_Source: [StarSling] #9, #10_
 
 GitHub-hosted runners cap concurrent jobs per account (20 on Free). Before downsizing a
 runner, run the same commit on both sizes and keep the smaller one only if pass rate and
@@ -261,7 +261,7 @@ wall-clock time stay the same.
 
 ### GHA-29: Cut repeated test setup (MAY)
 
-*Source: [StarSling] #1*
+_Source: [StarSling] #1_
 
 Do expensive fixture work once per suite or schema, and reset only the state each test
 reads.

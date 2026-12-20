@@ -25,7 +25,9 @@ export function init(opts: InitOptions): InitResult {
   for (const rel of files) {
     const dest = join(opts.target, rel);
     // Never clobber an existing dependabot.yaml / workflow either.
-    const alt = rel.endsWith(".yml") ? dest.replace(/\.yml$/, ".yaml") : undefined;
+    const alt = rel.endsWith(".yml")
+      ? dest.replace(/\.yml$/, ".yaml")
+      : undefined;
     if (!opts.force && (existsSync(dest) || (alt && existsSync(alt)))) {
       result.skipped.push(rel);
       continue;

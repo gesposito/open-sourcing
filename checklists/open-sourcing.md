@@ -1,7 +1,7 @@
 # Open-sourcing checklist
 
 Work through this before flipping a repository to public, and re-run the automated parts
-regularly afterwards. Each item links to the rule that explains *why*.
+regularly afterwards. Each item links to the rule that explains _why_.
 
 `oss` = `bun src/cli.ts` from this repo (or `bun link`, then `oss`).
 
@@ -16,7 +16,7 @@ regularly afterwards. Each item links to the rule that explains *why*.
 - [ ] `persist-credentials: false` on checkouts that don't push ([GHA-07])
 - [ ] No caches in release or privileged jobs ([GHA-08])
 - [ ] Every job has `timeout-minutes`; PR workflows have `concurrency` ([GHA-20], [GHA-21])
-- [ ] Reviewed what each third-party action downloads at runtime ([GHA-03]) *(manual)*
+- [ ] Reviewed what each third-party action downloads at runtime ([GHA-03]) _(manual)_
 
 ## 2. Repository and org settings: `oss repo-check <owner/repo>` has no ✗
 
@@ -25,7 +25,7 @@ repo with GitHub Free, rulesets and the release gate show as `–` (unavailable)
 right after the repo goes public (see
 [plan availability](../guidelines/repository-and-org.md#plan-availability)).
 
-- [ ] Owners and admins reviewed and minimized ([REPO-01]) *(manual)*
+- [ ] Owners and admins reviewed and minimized ([REPO-01]) _(manual)_
 - [ ] Org requires 2FA, TOTP or stronger ([REPO-02])
 - [ ] Rulesets applied, ideally org-level, with no bypass actors:
       `oss rulesets --org <org> --repos <repo>` (or `--repo <owner/repo>`), then `--apply` ([REPO-03]–[REPO-06])
@@ -41,12 +41,12 @@ right after the repo goes public (see
 - [ ] Attestations for binaries and images ([REL-02])
 - [ ] Immutable releases are on ([REL-03])
 - [ ] After one successful release: `oss rulesets ... --release-gate --apply` ([REL-06])
-- [ ] Nobody releases from a laptop ([REL-10]) *(manual)*
+- [ ] Nobody releases from a laptop ([REL-10]) _(manual)_
 
 ## 4. Dependencies
 
 - [ ] Every ecosystem has an update config with a cooldown ([DEP-01], [DEP-02])
-- [ ] Dependencies reviewed: no binary blobs, unneeded features off ([DEP-03]) *(manual)*
+- [ ] Dependencies reviewed: no binary blobs, unneeded features off ([DEP-03]) _(manual)_
 
 ## 5. Automation
 

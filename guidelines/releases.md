@@ -22,7 +22,7 @@ Template: [`templates/repo/.github/workflows/release.yml`](../templates/repo/.gi
 
 ### REL-01: Use Trusted Publishing, with no long-lived registry tokens (MUST)
 
-*Sources: [Astral], [StarSling] #15*
+_Sources: [Astral], [StarSling] #15_
 
 Publish to PyPI, crates.io, npm (and every other registry that supports it) with
 [Trusted Publishing](https://repos.openssf.org/trusted-publishers-for-all-package-repositories.html)
@@ -37,7 +37,7 @@ the `release` environment. Where a registry has no OIDC support, keep the token 
 
 ### REL-02: Attest what you ship (MUST for binaries and images)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 Generate Sigstore build-provenance attestations for release binaries and container images
 (`actions/attest`) so users can run `gh attestation verify <file> --repo owner/repo`.
@@ -46,7 +46,7 @@ provenance, PEP 740 on PyPI).
 
 ### REL-03: Turn on immutable releases (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 Turn on [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases).
 Once a release is published, its assets and tag can't change, which defeats force-push and
@@ -55,18 +55,18 @@ with files does this) and publish it last.
 
 ### REL-04: No caches in release builds (MUST)
 
-*Source: [Astral]. See GHA-08.*
+_Source: [Astral]. See GHA-08._
 
 Build release artifacts from a clean environment. Never restore a cache that a
 lower-trust workflow could have written.
 
 ### REL-05: Gate releases behind a protected `release` environment (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 - Every job that holds release credentials (OIDC or secrets) runs in the `release`
   environment.
-- Required reviewers: at least one *other* privileged maintainer, with **Prevent
+- Required reviewers: at least one _other_ privileged maintainer, with **Prevent
   self-review** turned on. An attacker then needs two accounts, each with strong 2FA.
 - Deployment branches: `main` only (protected branches or a custom policy).
 - Release secrets, if any, live only in this environment.
@@ -75,17 +75,17 @@ lower-trust workflow could have written.
 
 ### REL-06: Tags can only be created by a successful release (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 Ruleset [`tag-requires-release`](../templates/rulesets/tags-require-release.json) adds
 `required_deployments: [release]` to every tag. A tag can only point at a commit that
-deployed to `release` successfully, so the tag must be created in a job *after* the
+deployed to `release` successfully, so the tag must be created in a job _after_ the
 publishing job (see the template). Apply it with `oss rulesets --release-gate` once the
 release workflow follows this shape. Before that, it blocks all tag creation.
 
 ### REL-07: Collect approvals once in repos with many release jobs (MAY)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 When many jobs need `release`, approving each one is noisy. Astral approves once through a
 `release-gate` environment, and a small GitHub App
@@ -94,7 +94,7 @@ then approves `release` through a custom deployment protection rule.
 
 ### REL-08: Embed checksums in standalone installers (SHOULD)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 If you ship a `curl | sh`-style installer, embed the expected checksum of each binary.
 This matters most when the installer is vendored or mirrored elsewhere, since the
@@ -102,7 +102,7 @@ installer and the binaries otherwise come from the same host.
 
 ### REL-09: Push follow-up changes through narrow bot identities (SHOULD)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 Version manifests, docs, and pre-commit mirrors updated after a release are pushed by
 dedicated bot accounts, using fine-grained PATs scoped to the target repo and kept in the
@@ -110,12 +110,12 @@ dedicated bot accounts, using fine-grained PATs scoped to the target repo and ke
 
 ### REL-10: Release from CI, never from a workstation (MUST)
 
-*Source: [Astral]*
+_Source: [Astral]_
 
 Local releases bypass every control above and need long-lived credentials on a laptop.
 
 ### REL-11: Code-sign platform binaries (MAY)
 
-*Source: [Astral] (planned there)*
+_Source: [Astral] (planned there)_
 
 Plan for official code signing on macOS and Windows when you distribute native binaries.

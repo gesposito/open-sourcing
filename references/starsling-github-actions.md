@@ -16,27 +16,27 @@ the practices here are vendor-neutral. We adopted none of the product recommenda
 
 ## Mapping
 
-| # | Practice | Rule |
-| --- | --- | --- |
-| 1 | Cut repeated test setup and teardown | GHA-29 |
-| 2 | Cache dependencies (keyed on lockfile) | GHA-24 (bounded by GHA-08) |
-| 3 | Set `actions/checkout` fetch-depth | GHA-23 |
-| 4 | Shard tests across parallel jobs | GHA-25 |
-| 5 | Build and test only what changed (with full-run fallback) | GHA-25 |
-| 6 | Filter workflows with `paths` / `paths-ignore` | GHA-22 |
-| 7 | Cancel superseded runs with `concurrency` | GHA-21 |
-| 8 | Keep non-required checks off the critical path | GHA-26 |
-| 9 | Cut CI queue time | GHA-28 |
-| 10 | Right-size runners | GHA-28 |
-| 11 | Bound jobs with `timeout-minutes` | GHA-20 |
-| 12 | Replace fixed sleeps with bounded polling | GHA-27 |
-| 13 | Wait for container healthchecks | GHA-27 |
-| 14 | Least-privilege permissions | GHA-04 |
-| 15 | Prevent secret leaks and overexposure | GHA-06, GHA-07, REL-01 |
-| 16 | Secure `pull_request_target` | GHA-01 |
-| 17 | Prevent cache poisoning | GHA-08 |
-| 18 | Pin actions to commit SHAs | GHA-02 |
-| 19 | Scope `id-token: write` to the publishing job | GHA-05 |
+| #   | Practice                                                  | Rule                       |
+| --- | --------------------------------------------------------- | -------------------------- |
+| 1   | Cut repeated test setup and teardown                      | GHA-29                     |
+| 2   | Cache dependencies (keyed on lockfile)                    | GHA-24 (bounded by GHA-08) |
+| 3   | Set `actions/checkout` fetch-depth                        | GHA-23                     |
+| 4   | Shard tests across parallel jobs                          | GHA-25                     |
+| 5   | Build and test only what changed (with full-run fallback) | GHA-25                     |
+| 6   | Filter workflows with `paths` / `paths-ignore`            | GHA-22                     |
+| 7   | Cancel superseded runs with `concurrency`                 | GHA-21                     |
+| 8   | Keep non-required checks off the critical path            | GHA-26                     |
+| 9   | Cut CI queue time                                         | GHA-28                     |
+| 10  | Right-size runners                                        | GHA-28                     |
+| 11  | Bound jobs with `timeout-minutes`                         | GHA-20                     |
+| 12  | Replace fixed sleeps with bounded polling                 | GHA-27                     |
+| 13  | Wait for container healthchecks                           | GHA-27                     |
+| 14  | Least-privilege permissions                               | GHA-04                     |
+| 15  | Prevent secret leaks and overexposure                     | GHA-06, GHA-07, REL-01     |
+| 16  | Secure `pull_request_target`                              | GHA-01                     |
+| 17  | Prevent cache poisoning                                   | GHA-08                     |
+| 18  | Pin actions to commit SHAs                                | GHA-02                     |
+| 19  | Scope `id-token: write` to the publishing job             | GHA-05                     |
 
 ## Deviations
 

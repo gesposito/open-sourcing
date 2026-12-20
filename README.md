@@ -3,13 +3,13 @@
 Guidelines and tooling for open-sourcing a repository safely, built from references we
 have explicitly adopted.
 
-| | |
-| --- | --- |
-| [`guidelines/`](guidelines/README.md) | The rules, each with a stable ID (`GHA-04`, `REL-05`, …) and its sources |
-| [`checklists/open-sourcing.md`](checklists/open-sourcing.md) | Step-by-step pass over one repository |
-| [`references/`](references/README.md) | Adopted references: summaries, rule mappings, deviations |
-| [`templates/`](templates/) | Rulesets, Dependabot config with cooldowns, a pinned zizmor workflow, a CI skeleton, a gated release workflow |
-| `src/` | The `oss` CLI (Bun, no runtime dependencies) |
+|                                                              |                                                                                                               |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| [`guidelines/`](guidelines/README.md)                        | The rules, each with a stable ID (`GHA-04`, `REL-05`, …) and its sources                                      |
+| [`checklists/open-sourcing.md`](checklists/open-sourcing.md) | Step-by-step pass over one repository                                                                         |
+| [`references/`](references/README.md)                        | Adopted references: summaries, rule mappings, deviations                                                      |
+| [`templates/`](templates/)                                   | Rulesets, Dependabot config with cooldowns, a pinned zizmor workflow, a CI skeleton, a gated release workflow |
+| `src/`                                                       | The `oss` CLI (Bun, no runtime dependencies)                                                                  |
 
 **Adopted references:**
 [Open source security at Astral](https://astral.sh/blog/open-source-security-at-astral) ·
@@ -36,11 +36,11 @@ Statically checks `.github/workflows/*`, composite `action.yml` files, and Depen
 Renovate config against the guidelines. It needs no network or token. `oss rules` lists
 the checks.
 
-| Severity | Examples |
-| --- | --- |
-| error | forbidden triggers (GHA-01), unpinned `uses:` (GHA-02), missing or broad top-level `permissions` (GHA-04), workflow-level `id-token: write` (GHA-05), `secrets: inherit` / `toJSON(secrets)` (GHA-06), caches in privileged jobs, including actions that cache by default (GHA-08) |
-| warning | secrets outside environments or in broad `env:` (GHA-06), `persist-credentials` (GHA-07), `latest` tool versions (GHA-03), missing `timeout-minutes` (GHA-20), Dependabot without cooldown (DEP-02), no zizmor in CI (GHA-09) |
-| info | missing `concurrency` (GHA-21), `fetch-depth: 0` (GHA-23), SHA pin without a version comment |
+| Severity | Examples                                                                                                                                                                                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| error    | forbidden triggers (GHA-01), unpinned `uses:` (GHA-02), missing or broad top-level `permissions` (GHA-04), workflow-level `id-token: write` (GHA-05), `secrets: inherit` / `toJSON(secrets)` (GHA-06), caches in privileged jobs, including actions that cache by default (GHA-08) |
+| warning  | secrets outside environments or in broad `env:` (GHA-06), `persist-credentials` (GHA-07), `latest` tool versions (GHA-03), missing `timeout-minutes` (GHA-20), Dependabot without cooldown (DEP-02), no zizmor in CI (GHA-09)                                                      |
+| info     | missing `concurrency` (GHA-21), `fetch-depth: 0` (GHA-23), SHA pin without a version comment                                                                                                                                                                                       |
 
 Flags: `--format text|json|github` (`github` emits workflow annotations), `--strict`
 (warnings fail too), `--min-severity`.

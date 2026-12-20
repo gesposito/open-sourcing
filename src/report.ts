@@ -1,7 +1,8 @@
 import { guidelineDoc, type Finding, type Severity } from "./types.ts";
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
-const c = (code: string, s: string) => (useColor ? `\x1b[${code}m${s}\x1b[0m` : s);
+const c = (code: string, s: string) =>
+  useColor ? `\x1b[${code}m${s}\x1b[0m` : s;
 export const color = {
   red: (s: string) => c("31", s),
   yellow: (s: string) => c("33", s),
@@ -19,11 +20,19 @@ const LABEL: Record<Severity, string> = {
 
 export type Format = "text" | "json" | "github";
 
-export function formatFindings(findings: Finding[], format: Format, filesScanned: number): string {
+export function formatFindings(
+  findings: Finding[],
+  format: Format,
+  filesScanned: number,
+): string {
   if (format === "json") return JSON.stringify(findings, null, 2);
 
   if (format === "github") {
-    const level: Record<Severity, string> = { error: "error", warning: "warning", info: "notice" };
+    const level: Record<Severity, string> = {
+      error: "error",
+      warning: "warning",
+      info: "notice",
+    };
     return findings
       .map((f) => {
         const loc = `file=${f.file}${f.line ? `,line=${f.line}` : ""}`;
@@ -33,7 +42,8 @@ export function formatFindings(findings: Finding[], format: Format, filesScanned
       .join("\n");
   }
 
-  if (findings.length === 0) return color.green(`✓ No findings in ${filesScanned} file(s).`);
+  if (findings.length === 0)
+    return color.green(`✓ No findings in ${filesScanned} file(s).`);
 
   const lines: string[] = [];
   let current = "";
@@ -43,14 +53,21 @@ export function formatFindings(findings: Finding[], format: Format, filesScanned
       lines.push("", color.bold(f.file));
     }
     const loc = f.line ? color.dim(`:${f.line}`.padEnd(6)) : "      ";
-    lines.push(`  ${loc} ${LABEL[f.severity]} ${color.dim(`[${f.guideline} ${f.rule}]`)} ${f.message}`);
+    lines.push(
+      `  ${loc} ${LABEL[f.severity]} ${color.dim(`[${f.guideline} ${f.rule}]`)} ${f.message}`,
+    );
   }
-  const count = (s: Severity) => findings.filter((f) => f.severity === s).length;
-  const guidelines = [...new Set(findings.map((f) => guidelineDoc(f.guideline)))].sort();
+  const count = (s: Severity) =>
+    findings.filter((f) => f.severity === s).length;
+  const guidelines = [
+    ...new Set(findings.map((f) => guidelineDoc(f.guideline))),
+  ].sort();
   lines.push(
     "",
     `${count("error")} error(s), ${count("warning")} warning(s), ${count("info")} info in ${filesScanned} file(s).`,
-    color.dim(`See: ${guidelines.join(", ")} · run \`oss explain <ID>\` for details · suppress with \`# oss-ignore: <rule>\``),
+    color.dim(
+      `See: ${guidelines.join(", ")} · run \`oss explain <ID>\` for details · suppress with \`# oss-ignore: <rule>\``,
+    ),
   );
   return lines.join("\n").replace(/^\n/, "");
 }

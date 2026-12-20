@@ -13,7 +13,11 @@ export interface Finding {
   line?: number;
 }
 
-export const SEVERITY_ORDER: Record<Severity, number> = { error: 0, warning: 1, info: 2 };
+export const SEVERITY_ORDER: Record<Severity, number> = {
+  error: 0,
+  warning: 1,
+  info: 2,
+};
 
 /** Guideline id → document that defines it. */
 export function guidelineDoc(id: string): string {

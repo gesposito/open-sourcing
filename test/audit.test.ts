@@ -7,7 +7,8 @@ import { badRepo, goodRepo, materialize } from "./fixtures.ts";
 
 const SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1";
 
-const rulesOf = (findings: { rule: string }[]) => [...new Set(findings.map((f) => f.rule))].sort();
+const rulesOf = (findings: { rule: string }[]) =>
+  [...new Set(findings.map((f) => f.rule))].sort();
 
 /** A minimal workflow that passes every check; tests mutate it. */
 const good = (body = "") => `name: t
@@ -30,7 +31,8 @@ describe("audit: fixtures", () => {
   test("bad repo triggers every workflow and repo rule", () => {
     const r = audit(badRepo());
     const hit = new Set(r.findings.map((f) => f.rule));
-    for (const rule of workflowRules) expect(hit.has(rule.id) ? rule.id : `missing:${rule.id}`).toBe(rule.id);
+    for (const rule of workflowRules)
+      expect(hit.has(rule.id) ? rule.id : `missing:${rule.id}`).toBe(rule.id);
     expect(hit.has("dependabot-no-cooldown")).toBe(true);
     expect(hit.has("dependabot-no-actions")).toBe(true);
     expect(r.files).toContain(".github/actions/setup/action.yml");
@@ -43,10 +45,16 @@ describe("audit: fixtures", () => {
 
   test("findings carry line numbers pointing at the offending line", () => {
     const r = audit(badRepo());
-    const f = r.findings.find((x) => x.rule === "unpinned-uses" && x.message.includes("actions/checkout@v4"))!;
+    const f = r.findings.find(
+      (x) =>
+        x.rule === "unpinned-uses" && x.message.includes("actions/checkout@v4"),
+    )!;
     expect(f.file).toBe(".github/workflows/bad.yml");
     expect(f.line).toBe(20);
-    const trig = r.findings.find((x) => x.rule === "forbidden-trigger" && x.message.includes("workflow_run"))!;
+    const trig = r.findings.find(
+      (x) =>
+        x.rule === "forbidden-trigger" && x.message.includes("workflow_run"),
+    )!;
     expect(trig.line).toBe(5);
   });
 });
@@ -62,7 +70,14 @@ describe("GHA-01 forbidden triggers", () => {
   });
 
   test("pull_request is fine", () => {
-    expect(rulesOf(auditWorkflowText("w.yml", "on: pull_request\npermissions: {}\nconcurrency: x\njobs: {}\n"))).toEqual([]);
+    expect(
+      rulesOf(
+        auditWorkflowText(
+          "w.yml",
+          "on: pull_request\npermissions: {}\nconcurrency: x\njobs: {}\n",
+        ),
+      ),
+    ).toEqual([]);
   });
 });
 
@@ -82,35 +97,62 @@ describe("GHA-02 pinning", () => {
   });
 
   test("composite action steps are checked", () => {
-    const f = auditActionText("action.yml", "runs:\n  using: composite\n  steps:\n    - uses: foo/bar@v1\n");
+    const f = auditActionText(
+      "action.yml",
+      "runs:\n  using: composite\n  steps:\n    - uses: foo/bar@v1\n",
+    );
     expect(f).toHaveLength(1);
     expect(f[0]!.line).toBe(4);
   });
 
   test("missing version comment is informational", () => {
-    const f = auditWorkflowText("w.yml", good(`      - uses: foo/bar@${SHA}\n`));
-    expect(f.map((x) => [x.rule, x.severity])).toEqual([["pin-without-version-comment", "info"]]);
+    const f = auditWorkflowText(
+      "w.yml",
+      good(`      - uses: foo/bar@${SHA}\n`),
+    );
+    expect(f.map((x) => [x.rule, x.severity])).toEqual([
+      ["pin-without-version-comment", "info"],
+    ]);
   });
 });
 
 describe("GHA-04 / GHA-05 permissions", () => {
   test("missing top-level permissions is an error", () => {
-    const f = auditWorkflowText("w.yml", good().replace("permissions: {}\n", ""));
-    expect(f.find((x) => x.rule === "top-level-permissions")?.severity).toBe("error");
+    const f = auditWorkflowText(
+      "w.yml",
+      good().replace("permissions: {}\n", ""),
+    );
+    expect(f.find((x) => x.rule === "top-level-permissions")?.severity).toBe(
+      "error",
+    );
   });
 
   test("read-only top-level permissions are a warning (StarSling-compatible, not our policy)", () => {
-    const f = auditWorkflowText("w.yml", good().replace("permissions: {}", "permissions:\n  contents: read"));
-    expect(f.find((x) => x.rule === "top-level-permissions")?.severity).toBe("warning");
+    const f = auditWorkflowText(
+      "w.yml",
+      good().replace("permissions: {}", "permissions:\n  contents: read"),
+    );
+    expect(f.find((x) => x.rule === "top-level-permissions")?.severity).toBe(
+      "warning",
+    );
   });
 
   test("id-token: write at top level is GHA-05, not double-reported as GHA-04", () => {
-    const f = auditWorkflowText("w.yml", good().replace("permissions: {}", "permissions:\n  id-token: write"));
+    const f = auditWorkflowText(
+      "w.yml",
+      good().replace("permissions: {}", "permissions:\n  id-token: write"),
+    );
     expect(rulesOf(f)).toEqual(["id-token-top-level"]);
   });
 
   test("id-token: write on a job is fine", () => {
-    const f = auditWorkflowText("w.yml", good().replace("      contents: read", "      contents: read\n      id-token: write"));
+    const f = auditWorkflowText(
+      "w.yml",
+      good().replace(
+        "      contents: read",
+        "      contents: read\n      id-token: write",
+      ),
+    );
     expect(f).toEqual([]);
   });
 });
@@ -120,7 +162,10 @@ describe("GHA-06 secrets", () => {
     const wf = good(`      - run: ./publish.sh
         env:
           TOKEN: \${{ secrets.TOKEN }}
-`).replace("    timeout-minutes: 5", "    timeout-minutes: 5\n    environment: release");
+`).replace(
+      "    timeout-minutes: 5",
+      "    timeout-minutes: 5\n    environment: release",
+    );
     expect(auditWorkflowText("w.yml", wf)).toEqual([]);
   });
 
@@ -139,30 +184,59 @@ describe("GHA-08 caches in privileged jobs", () => {
     [{ uses: "actions/cache/restore@x" }, true],
     [{ uses: "Swatinem/rust-cache@x" }, true],
     [{ uses: "actions/setup-node@x" }, true],
-    [{ uses: "actions/setup-node@x", with: { "package-manager-cache": false } }, false],
-    [{ uses: "actions/setup-node@x", with: { "package-manager-cache": false, cache: "npm" } }, true],
+    [
+      {
+        uses: "actions/setup-node@x",
+        with: { "package-manager-cache": false },
+      },
+      false,
+    ],
+    [
+      {
+        uses: "actions/setup-node@x",
+        with: { "package-manager-cache": false, cache: "npm" },
+      },
+      true,
+    ],
     [{ uses: "astral-sh/setup-uv@x" }, true],
-    [{ uses: "astral-sh/setup-uv@x", with: { "enable-cache": "false" } }, false],
+    [
+      { uses: "astral-sh/setup-uv@x", with: { "enable-cache": "false" } },
+      false,
+    ],
     [{ uses: "actions/setup-go@x" }, true],
     [{ uses: "actions/setup-go@x", with: { cache: false } }, false],
     [{ uses: "oven-sh/setup-bun@x" }, true],
     [{ uses: "oven-sh/setup-bun@x", with: { "no-cache": true } }, false],
     [{ uses: "actions/setup-python@x" }, false],
     [{ uses: "actions/setup-python@x", with: { cache: "pip" } }, true],
-    [{ uses: "docker/build-push-action@x", with: { "cache-from": "type=gha" } }, true],
+    [
+      {
+        uses: "docker/build-push-action@x",
+        with: { "cache-from": "type=gha" },
+      },
+      true,
+    ],
     [{ run: "echo" }, false],
   ])("%j → cache=%p", (step, expected) => {
     expect(cacheReason(step) !== undefined).toBe(expected);
   });
 
   test("caches in unprivileged jobs are allowed (GHA-24)", () => {
-    const f = auditWorkflowText("w.yml", good(`      - uses: actions/cache@${SHA} # v5\n`));
+    const f = auditWorkflowText(
+      "w.yml",
+      good(`      - uses: actions/cache@${SHA} # v5\n`),
+    );
     expect(f).toEqual([]);
   });
 
   test("a job with contents: write is privileged", () => {
-    const wf = good(`      - uses: actions/cache@${SHA} # v5\n`).replace("contents: read", "contents: write");
-    expect(rulesOf(auditWorkflowText("w.yml", wf))).toEqual(["cache-in-privileged-job"]);
+    const wf = good(`      - uses: actions/cache@${SHA} # v5\n`).replace(
+      "contents: read",
+      "contents: write",
+    );
+    expect(rulesOf(auditWorkflowText("w.yml", wf))).toEqual([
+      "cache-in-privileged-job",
+    ]);
   });
 });
 
@@ -173,7 +247,12 @@ describe("hygiene", () => {
   });
 
   test("job-level concurrency satisfies GHA-21", () => {
-    const wf = good().replace("on:\n  push:", "on:\n  pull_request:").replace("    timeout-minutes: 5", "    timeout-minutes: 5\n    concurrency: x");
+    const wf = good()
+      .replace("on:\n  push:", "on:\n  pull_request:")
+      .replace(
+        "    timeout-minutes: 5",
+        "    timeout-minutes: 5\n    concurrency: x",
+      );
     expect(auditWorkflowText("w.yml", wf)).toEqual([]);
   });
 });
@@ -194,7 +273,9 @@ describe("suppression", () => {
   });
 
   test("suppressing one rule leaves others", () => {
-    const wf = good(`      - uses: foo/bar@v1 # oss-ignore: pin-without-version-comment\n`);
+    const wf = good(
+      `      - uses: foo/bar@v1 # oss-ignore: pin-without-version-comment\n`,
+    );
     expect(rulesOf(auditWorkflowText("w.yml", wf))).toEqual(["unpinned-uses"]);
   });
 });
@@ -204,21 +285,40 @@ describe("repo-level checks", () => {
 
   test("no update automation and no zizmor", () => {
     const r = audit(repo({ ".github/workflows/ci.yml": good() }));
-    expect(rulesOf(r.findings)).toEqual(["no-update-automation", "zizmor-not-in-ci"]);
+    expect(rulesOf(r.findings)).toEqual([
+      "no-update-automation",
+      "zizmor-not-in-ci",
+    ]);
   });
 
   test("renovate without minimumReleaseAge", () => {
-    const r = audit(repo({ "renovate.json": "{}", ".github/workflows/z.yml": good("      - run: zizmor .\n") }));
+    const r = audit(
+      repo({
+        "renovate.json": "{}",
+        ".github/workflows/z.yml": good("      - run: zizmor .\n"),
+      }),
+    );
     expect(rulesOf(r.findings)).toEqual(["renovate-no-cooldown"]);
   });
 
   test("renovate config in package.json counts", () => {
-    const r = audit(repo({ "package.json": JSON.stringify({ renovate: { minimumReleaseAge: "7 days" } }) }));
+    const r = audit(
+      repo({
+        "package.json": JSON.stringify({
+          renovate: { minimumReleaseAge: "7 days" },
+        }),
+      }),
+    );
     expect(r.findings).toEqual([]);
   });
 
   test("unparseable YAML is reported, not thrown", () => {
-    const r = audit(repo({ ".github/workflows/x.yml": "on: [push\n", ".github/dependabot.yml": "version: 2\nupdates: []\n" }));
+    const r = audit(
+      repo({
+        ".github/workflows/x.yml": "on: [push\n",
+        ".github/dependabot.yml": "version: 2\nupdates: []\n",
+      }),
+    );
     expect(rulesOf(r.findings)).toContain("parse-error");
   });
 

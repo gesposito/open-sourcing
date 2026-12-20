@@ -18,7 +18,9 @@ export function materialize(files: Record<string, string>): string {
 /** A copy of templates/repo: must audit clean. */
 export function goodRepo(): string {
   const dir = mkdtempSync(join(tmpdir(), "oss-fixture-"));
-  cpSync(join(import.meta.dir, "..", "templates", "repo"), dir, { recursive: true });
+  cpSync(join(import.meta.dir, "..", "templates", "repo"), dir, {
+    recursive: true,
+  });
   return dir;
 }
 
