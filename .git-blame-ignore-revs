@@ -1,0 +1,5 @@
+# Formatting-only commits, skipped by git blame with
+# git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# chore: format the code and docs with bun fmt
+8e9caeaec0f59223ffb89ca0c4fdd7d24d2a8755
