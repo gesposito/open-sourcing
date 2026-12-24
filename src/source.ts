@@ -81,8 +81,7 @@ export class YamlSource {
       const ind = leading(line);
       // The steps block ends at the first sibling key of `steps:`.
       if (ind <= stepsIndent && !line.trimStart().startsWith("-")) break;
-      if (dashIndent === -1 && line.trimStart().startsWith("-"))
-        dashIndent = ind;
+      if (dashIndent === -1 && line.trimStart().startsWith("-")) dashIndent = ind;
       if (ind === dashIndent && line.trimStart().startsWith("-")) out.push(i);
       else if (dashIndent !== -1 && ind < dashIndent) break;
     }
@@ -90,18 +89,12 @@ export class YamlSource {
   }
 
   /** 1-based line of `key:` inside step `index` of a job, falling back to the step start. */
-  stepKeyLine(
-    jobId: string | undefined,
-    index: number,
-    key?: string,
-  ): number | undefined {
+  stepKeyLine(jobId: string | undefined, index: number, key?: string): number | undefined {
     const starts = this.stepStarts(jobId);
     const s = starts[index];
     if (s === undefined) return jobId ? this.jobLine(jobId) : undefined;
     if (!key) return s + 1;
-    const e =
-      starts[index + 1] ??
-      (jobId ? this.jobRange(jobId)![1] : this.lines.length);
+    const e = starts[index + 1] ?? (jobId ? this.jobRange(jobId)![1] : this.lines.length);
     const re = new RegExp(`(^|[\\s-])${escape(key)}\\s*:`);
     for (let i = s; i < e; i++) if (re.test(this.lines[i]!)) return i + 1;
     return s + 1;

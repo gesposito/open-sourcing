@@ -34,20 +34,13 @@ interface Ruleset {
  * Checks live repository settings against REPO-*, REL-* and GHA-06 guidelines.
  * Read-only: only GET requests are made.
  */
-export async function repoCheck(
-  api: Api,
-  opts: RepoCheckOptions,
-): Promise<CheckResult[]> {
+export async function repoCheck(api: Api, opts: RepoCheckOptions): Promise<CheckResult[]> {
   const { owner, repo } = opts;
   const envName = opts.environment ?? "release";
   const base = `repos/${owner}/${repo}`;
   const results: CheckResult[] = [];
-  const add = (
-    id: string,
-    guideline: string,
-    status: Status,
-    message: string,
-  ) => results.push({ id, guideline, status, message });
+  const add = (id: string, guideline: string, status: Status, message: string) =>
+    results.push({ id, guideline, status, message });
 
   const repoRes = await api<Obj>(base);
   if (repoRes.status !== 200 || !repoRes.data)
@@ -84,22 +77,14 @@ export async function repoCheck(
         "fail",
         'Turn on "Require actions to be pinned to a full-length commit SHA" (Settings → Actions → General).',
       );
-  } else
-    add(
-      "actions-sha-pinning",
-      "REPO-08",
-      "unknown",
-      `Actions policy ${noAdmin}.`,
-    );
+  } else add("actions-sha-pinning", "REPO-08", "unknown", `Actions policy ${noAdmin}.`);
 
   // REPO-07
   const wfPerms = await api<Obj>(`${base}/actions/permissions/workflow`);
   if (wfPerms.status === 200 && wfPerms.data) {
     const problems: string[] = [];
     if (wfPerms.data.default_workflow_permissions !== "read")
-      problems.push(
-        "default GITHUB_TOKEN permissions are `write` (set to read)",
-      );
+      problems.push("default GITHUB_TOKEN permissions are `write` (set to read)");
     if (wfPerms.data.can_approve_pull_request_reviews)
       problems.push("Actions can create/approve pull requests (turn off)");
     add(
@@ -111,86 +96,38 @@ export async function repoCheck(
         : "Default token is read-only and cannot approve PRs.",
     );
   } else
-    add(
-      "default-workflow-permissions",
-      "REPO-07",
-      "unknown",
-      `Workflow permissions ${noAdmin}.`,
-    );
+    add("default-workflow-permissions", "REPO-07", "unknown", `Workflow permissions ${noAdmin}.`);
 
   // REPO-02 (org only)
   if (isOrg) {
     const org = await api<Obj>(`orgs/${owner}`);
     const tfa = org.data?.two_factor_requirement_enabled;
-    if (tfa === true)
-      add("org-2fa", "REPO-02", "pass", `Organization ${owner} requires 2FA.`);
+    if (tfa === true) add("org-2fa", "REPO-02", "pass", `Organization ${owner} requires 2FA.`);
     else if (tfa === false)
-      add(
-        "org-2fa",
-        "REPO-02",
-        "fail",
-        `Organization ${owner} does not require 2FA.`,
-      );
-    else
-      add(
-        "org-2fa",
-        "REPO-02",
-        "unknown",
-        "2FA requirement is only visible to org owners.",
-      );
+      add("org-2fa", "REPO-02", "fail", `Organization ${owner} does not require 2FA.`);
+    else add("org-2fa", "REPO-02", "unknown", "2FA requirement is only visible to org owners.");
   }
 
   // REPO-09
   const vuln = await api(`${base}/vulnerability-alerts`);
   if (vuln.status === 204)
-    add(
-      "vulnerability-alerts",
-      "REPO-09",
-      "pass",
-      "Dependabot alerts are enabled.",
-    );
+    add("vulnerability-alerts", "REPO-09", "pass", "Dependabot alerts are enabled.");
   else if (vuln.status === 404 && isAdmin)
-    add(
-      "vulnerability-alerts",
-      "REPO-09",
-      "fail",
-      "Dependabot alerts are disabled.",
-    );
-  else
-    add(
-      "vulnerability-alerts",
-      "REPO-09",
-      "unknown",
-      `Dependabot alerts ${noAdmin}.`,
-    );
+    add("vulnerability-alerts", "REPO-09", "fail", "Dependabot alerts are disabled.");
+  else add("vulnerability-alerts", "REPO-09", "unknown", `Dependabot alerts ${noAdmin}.`);
 
   // REL-03
   const imm = await api<Obj>(`${base}/immutable-releases`);
   if (imm.status === 200 && imm.data?.enabled)
-    add(
-      "immutable-releases",
-      "REL-03",
-      "pass",
-      "Immutable releases are enabled.",
-    );
-  else if (
-    (imm.status === 404 ||
-      (imm.status === 200 && imm.data?.enabled === false)) &&
-    isAdmin
-  )
+    add("immutable-releases", "REL-03", "pass", "Immutable releases are enabled.");
+  else if ((imm.status === 404 || (imm.status === 200 && imm.data?.enabled === false)) && isAdmin)
     add(
       "immutable-releases",
       "REL-03",
       "fail",
       "Immutable releases are disabled (Settings → General → Releases).",
     );
-  else
-    add(
-      "immutable-releases",
-      "REL-03",
-      "unknown",
-      `Immutable releases ${noAdmin}.`,
-    );
+  else add("immutable-releases", "REL-03", "unknown", `Immutable releases ${noAdmin}.`);
 
   // REL-05
   await checkEnvironment(api, base, envName, defaultBranch, add);
@@ -198,9 +135,7 @@ export async function repoCheck(
   // GHA-06: repo / org secrets
   const repoSecrets = await api<Obj>(`${base}/actions/secrets`);
   if (repoSecrets.status === 200 && repoSecrets.data) {
-    const names: string[] = (repoSecrets.data.secrets ?? []).map(
-      (s: Obj) => s.name,
-    );
+    const names: string[] = (repoSecrets.data.secrets ?? []).map((s: Obj) => s.name);
     add(
       "repo-secrets",
       "GHA-06",
@@ -209,14 +144,11 @@ export async function repoCheck(
         ? `Repository-level Actions secrets ${names.join(", ")}: move them into deployment environments.`
         : "No repository-level Actions secrets.",
     );
-  } else
-    add("repo-secrets", "GHA-06", "unknown", `Repository secrets ${noAdmin}.`);
+  } else add("repo-secrets", "GHA-06", "unknown", `Repository secrets ${noAdmin}.`);
   if (isOrg) {
     const orgSecrets = await api<Obj>(`${base}/actions/organization-secrets`);
     if (orgSecrets.status === 200 && orgSecrets.data) {
-      const names: string[] = (orgSecrets.data.secrets ?? []).map(
-        (s: Obj) => s.name,
-      );
+      const names: string[] = (orgSecrets.data.secrets ?? []).map((s: Obj) => s.name);
       add(
         "org-secrets",
         "GHA-06",
@@ -225,13 +157,7 @@ export async function repoCheck(
           ? `Organization secrets visible to this repo: ${names.join(", ")}. Prefer environment secrets.`
           : "No organization secrets are shared with this repository.",
       );
-    } else
-      add(
-        "org-secrets",
-        "GHA-06",
-        "unknown",
-        `Organization secrets ${noAdmin}.`,
-      );
+    } else add("org-secrets", "GHA-06", "unknown", `Organization secrets ${noAdmin}.`);
   }
 
   // Rulesets (REPO-03..06, REL-06)
@@ -249,17 +175,10 @@ async function checkEnvironment(
 ) {
   const envs = await api<Obj>(`${base}/environments?per_page=100`);
   if (envs.status !== 200 || !envs.data) {
-    add(
-      "release-environment",
-      "REL-05",
-      "unknown",
-      "Could not list environments.",
-    );
+    add("release-environment", "REL-05", "unknown", "Could not list environments.");
     return;
   }
-  const env = (envs.data.environments ?? []).find(
-    (e: Obj) => e.name === envName,
-  );
+  const env = (envs.data.environments ?? []).find((e: Obj) => e.name === envName);
   if (!env) {
     add(
       "release-environment",
@@ -270,9 +189,7 @@ async function checkEnvironment(
     return;
   }
 
-  const reviewers = (env.protection_rules ?? []).find(
-    (r: Obj) => r.type === "required_reviewers",
-  );
+  const reviewers = (env.protection_rules ?? []).find((r: Obj) => r.type === "required_reviewers");
   if (reviewers && (reviewers.reviewers ?? []).length > 0) {
     if (reviewers.prevent_self_review === true)
       add(
@@ -356,11 +273,7 @@ function coversAllTags(rs: Ruleset): boolean {
   return (
     exc.length === 0 &&
     inc.some(
-      (p) =>
-        p === "~ALL" ||
-        p === "refs/tags/*" ||
-        p === "refs/tags/**" ||
-        p === "refs/tags/**/*",
+      (p) => p === "~ALL" || p === "refs/tags/*" || p === "refs/tags/**" || p === "refs/tags/**/*",
     )
   );
 }
@@ -374,13 +287,10 @@ async function checkRules(
   add: (id: string, g: string, s: Status, m: string) => void,
 ) {
   // Rulesets are plan-gated: GitHub Free returns 403 for private repos.
-  const probe = await api<unknown>(
-    `${base}/rulesets?includes_parents=true&per_page=100`,
-  );
+  const probe = await api<unknown>(`${base}/rulesets?includes_parents=true&per_page=100`);
   if (probe.status === 403) {
     const why =
-      (probe.data as Obj | null)?.message ??
-      "Rulesets are not available for this repository.";
+      (probe.data as Obj | null)?.message ?? "Rulesets are not available for this repository.";
     for (const [id, g] of [
       ["default-branch-ruleset", "REPO-03"],
       ["blocked-branches", "REPO-04"],
@@ -401,9 +311,7 @@ async function checkRules(
   // REPO-03
   const mainRules = await types(defaultBranch);
   const have = new Set(mainRules.map((r) => r.type));
-  const missing = ["deletion", "non_fast_forward", "pull_request"].filter(
-    (t) => !have.has(t),
-  );
+  const missing = ["deletion", "non_fast_forward", "pull_request"].filter((t) => !have.has(t));
   add(
     "default-branch-ruleset",
     "REPO-03",
@@ -414,11 +322,7 @@ async function checkRules(
   );
 
   // REPO-04
-  for (const probe of [
-    "advisory-oss-check",
-    "ghsa-oss-check",
-    "internal/oss-check",
-  ]) {
+  for (const probe of ["advisory-oss-check", "ghsa-oss-check", "internal/oss-check"]) {
     const t = new Set((await types(probe)).map((r) => r.type));
     const ok = t.has("creation");
     add(
@@ -434,19 +338,12 @@ async function checkRules(
   // Tag rulesets: REPO-05, REL-06, REPO-06
   const list = probe as { status: number; data: Ruleset[] | null };
   if (list.status !== 200 || !Array.isArray(list.data)) {
-    add(
-      "immutable-tags",
-      "REPO-05",
-      "unknown",
-      `Could not list rulesets (HTTP ${list.status}).`,
-    );
+    add("immutable-tags", "REPO-05", "unknown", `Could not list rulesets (HTTP ${list.status}).`);
     return;
   }
   const details: Ruleset[] = [];
   for (const rs of list.data.filter((r) => r.enforcement === "active")) {
-    const d = await api<Ruleset>(
-      `${base}/rulesets/${rs.id}?includes_parents=true`,
-    );
+    const d = await api<Ruleset>(`${base}/rulesets/${rs.id}?includes_parents=true`);
     if (d.data) details.push(d.data);
   }
   const tagRules = new Set(
@@ -454,9 +351,7 @@ async function checkRules(
       .filter((r) => r.target === "tag" && coversAllTags(r))
       .flatMap((r) => (r.rules ?? []).map((x) => x.type)),
   );
-  const missingTag = ["deletion", "update", "non_fast_forward"].filter(
-    (t) => !tagRules.has(t),
-  );
+  const missingTag = ["deletion", "update", "non_fast_forward"].filter((t) => !tagRules.has(t));
   add(
     "immutable-tags",
     "REPO-05",
@@ -473,9 +368,7 @@ async function checkRules(
       (r.rules ?? []).some(
         (x) =>
           x.type === "required_deployments" &&
-          (x.parameters?.required_deployment_environments ?? []).includes(
-            envName,
-          ),
+          (x.parameters?.required_deployment_environments ?? []).includes(envName),
       ),
   );
   add(
@@ -487,18 +380,11 @@ async function checkRules(
       : `Tags can be created without a \`${envName}\` deployment. Apply \`tag-requires-release\` (oss rulesets --release-gate).`,
   );
 
-  const relevant = details.filter(
-    (r) => r.target === "tag" || r.target === "branch",
-  );
+  const relevant = details.filter((r) => r.target === "tag" || r.target === "branch");
   const visible = relevant.filter((r) => Array.isArray(r.bypass_actors));
   const bypassing = visible.filter((r) => (r.bypass_actors ?? []).length > 0);
   if (relevant.length === 0)
-    add(
-      "no-bypass",
-      "REPO-06",
-      "fail",
-      "No active rulesets apply to this repository.",
-    );
+    add("no-bypass", "REPO-06", "fail", "No active rulesets apply to this repository.");
   else if (bypassing.length)
     add(
       "no-bypass",
@@ -515,9 +401,7 @@ async function checkRules(
     );
   else add("no-bypass", "REPO-06", "pass", "No ruleset has bypass actors.");
 
-  const repoLevel = relevant
-    .filter((r) => r.source_type === "Repository")
-    .map((r) => r.name);
+  const repoLevel = relevant.filter((r) => r.source_type === "Repository").map((r) => r.name);
   if (repoLevel.length)
     add(
       "org-level-rulesets",
@@ -538,20 +422,14 @@ const ICON: Record<Status, string> = {
 export function formatChecks(slug: string, results: CheckResult[]): string {
   const lines = [color.bold(`Repository settings: ${slug}`), ""];
   for (const r of results)
-    lines.push(
-      `  ${ICON[r.status]} ${color.dim(r.guideline.padEnd(8))} ${r.message}`,
-    );
+    lines.push(`  ${ICON[r.status]} ${color.dim(r.guideline.padEnd(8))} ${r.message}`);
   const n = (s: Status) => results.filter((r) => r.status === s).length;
   lines.push(
     "",
     `${n("pass")} passed, ${n("fail")} failed, ${n("warn")} warning(s), ${n("unknown")} unknown, ${n("unavailable")} unavailable.`,
   );
   if (n("unknown"))
-    lines.push(
-      color.dim(
-        "Unknown checks need admin (or org owner) access with the gh token.",
-      ),
-    );
+    lines.push(color.dim("Unknown checks need admin (or org owner) access with the gh token."));
   if (n("unavailable"))
     lines.push(
       color.dim(

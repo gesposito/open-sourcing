@@ -32,17 +32,12 @@ export const ghApi: Api = async <T>(
   let proc;
   try {
     proc = Bun.spawn(args, {
-      stdin:
-        init.body !== undefined
-          ? new Blob([JSON.stringify(init.body)])
-          : "ignore",
+      stdin: init.body !== undefined ? new Blob([JSON.stringify(init.body)]) : "ignore",
       stdout: "pipe",
       stderr: "pipe",
     });
   } catch {
-    throw new Error(
-      "The GitHub CLI (`gh`) is required. Install it and run `gh auth login`.",
-    );
+    throw new Error("The GitHub CLI (`gh`) is required. Install it and run `gh auth login`.");
   }
   const [out, err] = await Promise.all([
     new Response(proc.stdout).text(),
@@ -51,10 +46,7 @@ export const ghApi: Api = async <T>(
   await proc.exited;
 
   const m = /^HTTP\/[\d.]+\s+(\d{3})/.exec(out);
-  if (!m)
-    throw new Error(
-      `gh api ${path} failed: ${err.trim() || out.trim() || "no output"}`,
-    );
+  if (!m) throw new Error(`gh api ${path} failed: ${err.trim() || out.trim() || "no output"}`);
   const status = Number(m[1]);
   const sep = out.search(/\r?\n\r?\n/);
   const body = sep === -1 ? "" : out.slice(sep).trim();
@@ -70,10 +62,7 @@ export const ghApi: Api = async <T>(
 };
 
 export function parseRepo(slug: string): { owner: string; repo: string } {
-  const m =
-    /^(?:https?:\/\/github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(
-      slug.trim(),
-    );
+  const m = /^(?:https?:\/\/github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(slug.trim());
   if (!m) throw new Error(`Expected owner/repo, got "${slug}"`);
   return { owner: m[1]!, repo: m[2]! };
 }

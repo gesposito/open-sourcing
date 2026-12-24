@@ -7,8 +7,7 @@ import { badRepo, goodRepo, materialize } from "./fixtures.ts";
 
 const SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1";
 
-const rulesOf = (findings: { rule: string }[]) =>
-  [...new Set(findings.map((f) => f.rule))].sort();
+const rulesOf = (findings: { rule: string }[]) => [...new Set(findings.map((f) => f.rule))].sort();
 
 /** A minimal workflow that passes every check; tests mutate it. */
 const good = (body = "") => `name: t
@@ -46,14 +45,12 @@ describe("audit: fixtures", () => {
   test("findings carry line numbers pointing at the offending line", () => {
     const r = audit(badRepo());
     const f = r.findings.find(
-      (x) =>
-        x.rule === "unpinned-uses" && x.message.includes("actions/checkout@v4"),
+      (x) => x.rule === "unpinned-uses" && x.message.includes("actions/checkout@v4"),
     )!;
     expect(f.file).toBe(".github/workflows/bad.yml");
     expect(f.line).toBe(20);
     const trig = r.findings.find(
-      (x) =>
-        x.rule === "forbidden-trigger" && x.message.includes("workflow_run"),
+      (x) => x.rule === "forbidden-trigger" && x.message.includes("workflow_run"),
     )!;
     expect(trig.line).toBe(5);
   });
@@ -72,10 +69,7 @@ describe("GHA-01 forbidden triggers", () => {
   test("pull_request is fine", () => {
     expect(
       rulesOf(
-        auditWorkflowText(
-          "w.yml",
-          "on: pull_request\npermissions: {}\nconcurrency: x\njobs: {}\n",
-        ),
+        auditWorkflowText("w.yml", "on: pull_request\npermissions: {}\nconcurrency: x\njobs: {}\n"),
       ),
     ).toEqual([]);
   });
@@ -106,25 +100,15 @@ describe("GHA-02 pinning", () => {
   });
 
   test("missing version comment is informational", () => {
-    const f = auditWorkflowText(
-      "w.yml",
-      good(`      - uses: foo/bar@${SHA}\n`),
-    );
-    expect(f.map((x) => [x.rule, x.severity])).toEqual([
-      ["pin-without-version-comment", "info"],
-    ]);
+    const f = auditWorkflowText("w.yml", good(`      - uses: foo/bar@${SHA}\n`));
+    expect(f.map((x) => [x.rule, x.severity])).toEqual([["pin-without-version-comment", "info"]]);
   });
 });
 
 describe("GHA-04 / GHA-05 permissions", () => {
   test("missing top-level permissions is an error", () => {
-    const f = auditWorkflowText(
-      "w.yml",
-      good().replace("permissions: {}\n", ""),
-    );
-    expect(f.find((x) => x.rule === "top-level-permissions")?.severity).toBe(
-      "error",
-    );
+    const f = auditWorkflowText("w.yml", good().replace("permissions: {}\n", ""));
+    expect(f.find((x) => x.rule === "top-level-permissions")?.severity).toBe("error");
   });
 
   test("read-only top-level permissions are a warning (StarSling-compatible, not our policy)", () => {
@@ -132,9 +116,7 @@ describe("GHA-04 / GHA-05 permissions", () => {
       "w.yml",
       good().replace("permissions: {}", "permissions:\n  contents: read"),
     );
-    expect(f.find((x) => x.rule === "top-level-permissions")?.severity).toBe(
-      "warning",
-    );
+    expect(f.find((x) => x.rule === "top-level-permissions")?.severity).toBe("warning");
   });
 
   test("id-token: write at top level is GHA-05, not double-reported as GHA-04", () => {
@@ -148,10 +130,7 @@ describe("GHA-04 / GHA-05 permissions", () => {
   test("id-token: write on a job is fine", () => {
     const f = auditWorkflowText(
       "w.yml",
-      good().replace(
-        "      contents: read",
-        "      contents: read\n      id-token: write",
-      ),
+      good().replace("      contents: read", "      contents: read\n      id-token: write"),
     );
     expect(f).toEqual([]);
   });
@@ -162,10 +141,7 @@ describe("GHA-06 secrets", () => {
     const wf = good(`      - run: ./publish.sh
         env:
           TOKEN: \${{ secrets.TOKEN }}
-`).replace(
-      "    timeout-minutes: 5",
-      "    timeout-minutes: 5\n    environment: release",
-    );
+`).replace("    timeout-minutes: 5", "    timeout-minutes: 5\n    environment: release");
     expect(auditWorkflowText("w.yml", wf)).toEqual([]);
   });
 
@@ -199,10 +175,7 @@ describe("GHA-08 caches in privileged jobs", () => {
       true,
     ],
     [{ uses: "astral-sh/setup-uv@x" }, true],
-    [
-      { uses: "astral-sh/setup-uv@x", with: { "enable-cache": "false" } },
-      false,
-    ],
+    [{ uses: "astral-sh/setup-uv@x", with: { "enable-cache": "false" } }, false],
     [{ uses: "actions/setup-go@x" }, true],
     [{ uses: "actions/setup-go@x", with: { cache: false } }, false],
     [{ uses: "oven-sh/setup-bun@x" }, true],
@@ -222,10 +195,7 @@ describe("GHA-08 caches in privileged jobs", () => {
   });
 
   test("caches in unprivileged jobs are allowed (GHA-24)", () => {
-    const f = auditWorkflowText(
-      "w.yml",
-      good(`      - uses: actions/cache@${SHA} # v5\n`),
-    );
+    const f = auditWorkflowText("w.yml", good(`      - uses: actions/cache@${SHA} # v5\n`));
     expect(f).toEqual([]);
   });
 
@@ -234,9 +204,7 @@ describe("GHA-08 caches in privileged jobs", () => {
       "contents: read",
       "contents: write",
     );
-    expect(rulesOf(auditWorkflowText("w.yml", wf))).toEqual([
-      "cache-in-privileged-job",
-    ]);
+    expect(rulesOf(auditWorkflowText("w.yml", wf))).toEqual(["cache-in-privileged-job"]);
   });
 });
 
@@ -249,10 +217,7 @@ describe("hygiene", () => {
   test("job-level concurrency satisfies GHA-21", () => {
     const wf = good()
       .replace("on:\n  push:", "on:\n  pull_request:")
-      .replace(
-        "    timeout-minutes: 5",
-        "    timeout-minutes: 5\n    concurrency: x",
-      );
+      .replace("    timeout-minutes: 5", "    timeout-minutes: 5\n    concurrency: x");
     expect(auditWorkflowText("w.yml", wf)).toEqual([]);
   });
 });
@@ -273,9 +238,7 @@ describe("suppression", () => {
   });
 
   test("suppressing one rule leaves others", () => {
-    const wf = good(
-      `      - uses: foo/bar@v1 # oss-ignore: pin-without-version-comment\n`,
-    );
+    const wf = good(`      - uses: foo/bar@v1 # oss-ignore: pin-without-version-comment\n`);
     expect(rulesOf(auditWorkflowText("w.yml", wf))).toEqual(["unpinned-uses"]);
   });
 });
@@ -285,10 +248,7 @@ describe("repo-level checks", () => {
 
   test("no update automation and no zizmor", () => {
     const r = audit(repo({ ".github/workflows/ci.yml": good() }));
-    expect(rulesOf(r.findings)).toEqual([
-      "no-update-automation",
-      "zizmor-not-in-ci",
-    ]);
+    expect(rulesOf(r.findings)).toEqual(["no-update-automation", "zizmor-not-in-ci"]);
   });
 
   test("renovate without minimumReleaseAge", () => {

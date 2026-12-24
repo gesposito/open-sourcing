@@ -32,7 +32,6 @@ export function explain(idOrRule: string): string | undefined {
 
 export function listRules(): string {
   return ALL_RULES.map(
-    (r) =>
-      `${r.guideline.padEnd(7)} ${r.id.padEnd(30)} ${r.severity.padEnd(8)} ${r.description}`,
+    (r) => `${r.guideline.padEnd(7)} ${r.id.padEnd(30)} ${r.severity.padEnd(8)} ${r.description}`,
   ).join("\n");
 }

@@ -6,13 +6,7 @@ import { ghApi, parseRepo } from "./gh.ts";
 import { init } from "./init.ts";
 import { formatChecks, repoCheck } from "./repo-check.ts";
 import { color, formatFindings, type Format } from "./report.ts";
-import {
-  applyPlan,
-  planRulesets,
-  RELEASE_GATE,
-  renderRulesets,
-  type Scope,
-} from "./rulesets.ts";
+import { applyPlan, planRulesets, RELEASE_GATE, renderRulesets, type Scope } from "./rulesets.ts";
 import type { Finding } from "./types.ts";
 
 const HELP = `oss: open-sourcing guidelines toolkit
@@ -91,8 +85,7 @@ function cmdAudit(args: string[]): number {
     },
   });
   const format = values.format as Format;
-  if (!["text", "json", "github"].includes(format))
-    return usage(`Unknown format: ${format}`);
+  if (!["text", "json", "github"].includes(format)) return usage(`Unknown format: ${format}`);
   const order = { error: 0, warning: 1, info: 2 } as const;
   const min = values["min-severity"] as keyof typeof order;
   if (!(min in order)) return usage(`Unknown severity: ${min}`);
@@ -109,8 +102,7 @@ function cmdAudit(args: string[]): number {
   const shown = all.filter((f) => order[f.severity] <= order[min]);
   console.log(formatFindings(shown, format, files));
   const failing = all.filter(
-    (f) =>
-      f.severity === "error" || (values.strict && f.severity === "warning"),
+    (f) => f.severity === "error" || (values.strict && f.severity === "warning"),
   );
   return failing.length ? 1 : 0;
 }
@@ -132,9 +124,7 @@ async function cmdRepoCheck(args: string[]): Promise<number> {
     environment: values.environment,
   });
   console.log(
-    values.json
-      ? JSON.stringify(results, null, 2)
-      : formatChecks(`${owner}/${repo}`, results),
+    values.json ? JSON.stringify(results, null, 2) : formatChecks(`${owner}/${repo}`, results),
   );
   return results.some((r) => r.status === "fail") ? 1 : 0;
 }
@@ -153,9 +143,7 @@ async function cmdRulesets(args: string[]): Promise<number> {
     },
   });
   if (!values.repo === !values.org)
-    return usage(
-      "rulesets needs exactly one of --repo <owner/repo> or --org <org>",
-    );
+    return usage("rulesets needs exactly one of --repo <owner/repo> or --org <org>");
   const scope: Scope = values.repo
     ? { kind: "repo", ...parseRepo(values.repo) }
     : {
@@ -190,15 +178,11 @@ async function cmdRulesets(args: string[]): Promise<number> {
       "Showing the rulesets that would be applied instead (use --json for full payloads):",
     );
     for (const p of payloads)
-      console.log(
-        `  • ${p.name} (${p.target}): ${p.rules.map((r) => r.type).join(", ")}`,
-      );
+      console.log(`  • ${p.name} (${p.target}): ${p.rules.map((r) => r.type).join(", ")}`);
     return values.apply ? 1 : 0;
   }
 
-  console.log(
-    color.bold(`Rulesets for ${where}${values.apply ? "" : " (dry run)"}`),
-  );
+  console.log(color.bold(`Rulesets for ${where}${values.apply ? "" : " (dry run)"}`));
   const verb = {
     create: color.green("+ create"),
     update: color.yellow("~ update"),
@@ -225,9 +209,7 @@ async function cmdRulesets(args: string[]): Promise<number> {
     );
 
   if (!values.apply) {
-    console.log(
-      `\nRe-run with ${color.bold("--apply")} to make these changes.`,
-    );
+    console.log(`\nRe-run with ${color.bold("--apply")} to make these changes.`);
     return 0;
   }
   const log = await applyPlan(ghApi, scope, plan);
@@ -254,9 +236,7 @@ function cmdInit(args: string[]): number {
   });
   for (const f of r.written) console.log(`${color.green("+")} ${f}`);
   for (const f of r.skipped)
-    console.log(
-      `${color.dim("=")} ${f} ${color.dim("(exists; use --force to overwrite)")}`,
-    );
+    console.log(`${color.dim("=")} ${f} ${color.dim("(exists; use --force to overwrite)")}`);
   console.log(
     "\nNext steps:\n" +
       "  1. Add a Dependabot entry (with cooldown) for each package ecosystem in the repo.\n" +
@@ -271,9 +251,7 @@ function cmdInit(args: string[]): number {
 main(process.argv.slice(2)).then(
   (code) => process.exit(code),
   (err) => {
-    console.error(
-      `${color.red("error:")} ${err instanceof Error ? err.message : String(err)}`,
-    );
+    console.error(`${color.red("error:")} ${err instanceof Error ? err.message : String(err)}`);
     process.exit(2);
   },
 );

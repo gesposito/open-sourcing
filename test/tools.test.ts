@@ -1,11 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  existsSync,
-  mkdtempSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { audit } from "../src/audit.ts";
@@ -55,9 +49,9 @@ describe("rulesets", () => {
       environment: "publish",
     });
     const gate = rs.find((r) => r.name === "tag-requires-release")!;
-    expect(
-      gate.rules.find((r) => r.type === "required_deployments")!.parameters,
-    ).toEqual({ required_deployment_environments: ["publish"] });
+    expect(gate.rules.find((r) => r.type === "required_deployments")!.parameters).toEqual({
+      required_deployment_environments: ["publish"],
+    });
   });
 
   test("org scope adds repository_name condition", () => {
@@ -70,9 +64,10 @@ describe("rulesets", () => {
     const some = renderRulesets({
       scope: { kind: "org", org: "acme", repos: ["a", "b"] },
     });
-    expect(
-      (some[0]!.conditions.repository_name as { include: string[] }).include,
-    ).toEqual(["a", "b"]);
+    expect((some[0]!.conditions.repository_name as { include: string[] }).include).toEqual([
+      "a",
+      "b",
+    ]);
   });
 
   test("templates are not mutated across renders", () => {
@@ -128,10 +123,7 @@ describe("rulesets", () => {
       { payload: a!, action: "update", existingId: 1 },
       { payload: b!, action: "create" },
     ]);
-    expect(calls).toEqual([
-      "PUT repos/o/r/rulesets/1",
-      "POST repos/o/r/rulesets",
-    ]);
+    expect(calls).toEqual(["PUT repos/o/r/rulesets/1", "POST repos/o/r/rulesets"]);
     expect(log.every((l) => !l.includes("failed"))).toBe(true);
   });
 });
@@ -202,11 +194,7 @@ describe("repo-check", () => {
     },
     [`${base}/rules/branches/main`]: {
       status: 200,
-      data: [
-        { type: "deletion" },
-        { type: "non_fast_forward" },
-        { type: "pull_request" },
-      ],
+      data: [{ type: "deletion" }, { type: "non_fast_forward" }, { type: "pull_request" }],
     },
     [`${base}/rules/branches/advisory-oss-check`]: {
       status: 200,
@@ -246,11 +234,7 @@ describe("repo-check", () => {
         enforcement: "active",
         source_type: "Organization",
         conditions: { ref_name: { include: ["~ALL"], exclude: [] } },
-        rules: [
-          { type: "deletion" },
-          { type: "update" },
-          { type: "non_fast_forward" },
-        ],
+        rules: [{ type: "deletion" }, { type: "update" }, { type: "non_fast_forward" }],
         bypass_actors: [],
       },
     },
@@ -348,8 +332,7 @@ describe("repo-check", () => {
     const gated = {
       status: 403,
       data: {
-        message:
-          "Upgrade to GitHub Pro or make this repository public to enable this feature.",
+        message: "Upgrade to GitHub Pro or make this repository public to enable this feature.",
       },
     };
     const results = await repoCheck(
@@ -365,11 +348,7 @@ describe("repo-check", () => {
     );
     expect(rs.length).toBe(4);
     expect(
-      rs.every(
-        (r) =>
-          r.status === "unavailable" &&
-          r.message.includes("Upgrade to GitHub Pro"),
-      ),
+      rs.every((r) => r.status === "unavailable" && r.message.includes("Upgrade to GitHub Pro")),
     ).toBe(true);
   });
 
@@ -408,17 +387,13 @@ describe("repo-check", () => {
         [`${base}/environments/release/deployment_protection_rules`]: {
           status: 200,
           data: {
-            custom_deployment_protection_rules: [
-              { enabled: true, app: { slug: "gate" } },
-            ],
+            custom_deployment_protection_rules: [{ enabled: true, app: { slug: "gate" } }],
           },
         },
       }),
       { owner: "acme", repo: "lib" },
     );
-    expect(results.find((r) => r.id === "release-reviewers")!.status).toBe(
-      "pass",
-    );
+    expect(results.find((r) => r.id === "release-reviewers")!.status).toBe("pass");
   });
 
   test("self-review allowed fails REL-05", async () => {
@@ -456,10 +431,7 @@ describe("init", () => {
   test("writes base templates, skips existing, and the result audits clean", () => {
     const dir = mkdtempSync(join(tmpdir(), "oss-init-"));
     mkdirSync(join(dir, ".github"), { recursive: true });
-    writeFileSync(
-      join(dir, ".github/dependabot.yaml"),
-      "version: 2\nupdates: []\n",
-    );
+    writeFileSync(join(dir, ".github/dependabot.yaml"), "version: 2\nupdates: []\n");
     const r = init({ target: dir, ci: true, release: true });
     expect(r.skipped).toEqual([".github/dependabot.yml"]);
     expect(r.written).toEqual([
@@ -467,13 +439,9 @@ describe("init", () => {
       ".github/workflows/ci.yml",
       ".github/workflows/release.yml",
     ]);
-    expect(
-      readFileSync(join(dir, ".github/dependabot.yaml"), "utf8"),
-    ).toContain("updates: []");
+    expect(readFileSync(join(dir, ".github/dependabot.yaml"), "utf8")).toContain("updates: []");
     // The pre-existing dependabot.yaml was kept, so its gap is (correctly) reported.
-    expect(audit(dir).findings.map((f) => f.rule)).toEqual([
-      "dependabot-no-actions",
-    ]);
+    expect(audit(dir).findings.map((f) => f.rule)).toEqual(["dependabot-no-actions"]);
   });
 
   test("a fresh init audits clean", () => {
@@ -487,9 +455,9 @@ describe("init", () => {
     init({ target: dir });
     writeFileSync(join(dir, ".github/workflows/zizmor.yml"), "x");
     init({ target: dir, force: true });
-    expect(
-      readFileSync(join(dir, ".github/workflows/zizmor.yml"), "utf8"),
-    ).toContain("zizmor-action");
+    expect(readFileSync(join(dir, ".github/workflows/zizmor.yml"), "utf8")).toContain(
+      "zizmor-action",
+    );
     expect(existsSync(join(dir, ".github/workflows/release.yml"))).toBe(false);
   });
 });

@@ -22,17 +22,11 @@ export function loadTemplates(): RulesetPayload[] {
   return readdirSync(RULESETS_DIR)
     .filter((f) => f.endsWith(".json"))
     .sort()
-    .map(
-      (f) =>
-        JSON.parse(
-          readFileSync(join(RULESETS_DIR, f), "utf8"),
-        ) as RulesetPayload,
-    );
+    .map((f) => JSON.parse(readFileSync(join(RULESETS_DIR, f), "utf8")) as RulesetPayload);
 }
 
 export type Scope =
-  | { kind: "repo"; owner: string; repo: string }
-  | { kind: "org"; org: string; repos?: string[] };
+  { kind: "repo"; owner: string; repo: string } | { kind: "org"; org: string; repos?: string[] };
 
 export interface RenderOptions {
   scope: Scope;
@@ -85,10 +79,7 @@ export async function planRulesets(
   scope: Scope,
   payloads: RulesetPayload[],
 ): Promise<PlanItem[]> {
-  const query =
-    scope.kind === "repo"
-      ? "?includes_parents=true&per_page=100"
-      : "?per_page=100";
+  const query = scope.kind === "repo" ? "?includes_parents=true&per_page=100" : "?per_page=100";
   const res = await api<{ id: number; name: string; source_type?: string }[]>(
     `${endpoint(scope)}${query}`,
   );
@@ -106,9 +97,7 @@ export async function planRulesets(
   );
   const inherited = new Set(
     scope.kind === "repo"
-      ? res.data
-          .filter((r) => r.source_type === "Organization")
-          .map((r) => r.name)
+      ? res.data.filter((r) => r.source_type === "Organization").map((r) => r.name)
       : [],
   );
   return payloads.map((payload): PlanItem => {
@@ -119,22 +108,16 @@ export async function planRulesets(
   });
 }
 
-export async function applyPlan(
-  api: Api,
-  scope: Scope,
-  plan: PlanItem[],
-): Promise<string[]> {
+export async function applyPlan(api: Api, scope: Scope, plan: PlanItem[]): Promise<string[]> {
   const log: string[] = [];
   for (const item of plan) {
     if (item.action === "skip") continue;
     const path =
-      item.action === "create"
-        ? endpoint(scope)
-        : `${endpoint(scope)}/${item.existingId}`;
-    const res = await api<{ id?: number; message?: string; errors?: unknown }>(
-      path,
-      { method: item.action === "create" ? "POST" : "PUT", body: item.payload },
-    );
+      item.action === "create" ? endpoint(scope) : `${endpoint(scope)}/${item.existingId}`;
+    const res = await api<{ id?: number; message?: string; errors?: unknown }>(path, {
+      method: item.action === "create" ? "POST" : "PUT",
+      body: item.payload,
+    });
     if (res.status >= 200 && res.status < 300)
       log.push(
         `${color.green("✓")} ${item.action}d ${item.payload.name} (id ${res.data?.id ?? item.existingId})`,

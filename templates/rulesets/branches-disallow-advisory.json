@@ -4,11 +4,7 @@
   "enforcement": "active",
   "conditions": {
     "ref_name": {
-      "include": [
-        "refs/heads/advisory-*",
-        "refs/heads/ghsa-*",
-        "refs/heads/cve-*"
-      ],
+      "include": ["refs/heads/advisory-*", "refs/heads/ghsa-*", "refs/heads/cve-*"],
       "exclude": []
     }
   },
