@@ -11,7 +11,34 @@ export interface CheckResult {
   message: string;
 }
 
-type Obj = Record<string, any>;
+// What is read of GitHub's answers. A field can be missing: some need admin access or a paid plan.
+interface Repo {
+  permissions?: { admin?: boolean };
+  default_branch?: string;
+  owner?: { type?: string };
+}
+interface ActionsPolicy {
+  enabled?: boolean;
+  sha_pinning_required?: boolean;
+}
+interface WorkflowPermissions {
+  default_workflow_permissions?: string;
+  can_approve_pull_request_reviews?: boolean;
+}
+interface Secrets {
+  secrets?: { name: string }[];
+}
+interface Environment {
+  name: string;
+  protection_rules?: { type: string; reviewers?: unknown[]; prevent_self_review?: boolean }[];
+  deployment_branch_policy?: { protected_branches?: boolean } | null;
+}
+interface ProtectionApps {
+  custom_deployment_protection_rules?: { enabled?: boolean; app?: { slug?: string } }[];
+}
+interface BranchPolicies {
+  branch_policies?: { name: string; type?: string }[];
+}
 
 export interface RepoCheckOptions {
   owner: string;
@@ -26,7 +53,7 @@ interface Ruleset {
   enforcement: string;
   source_type?: string;
   conditions?: { ref_name?: { include?: string[]; exclude?: string[] } };
-  rules?: { type: string; parameters?: Obj }[];
+  rules?: { type: string; parameters?: { required_deployment_environments?: string[] } }[];
   bypass_actors?: unknown[] | null;
 }
 
@@ -42,7 +69,7 @@ export async function repoCheck(api: Api, opts: RepoCheckOptions): Promise<Check
   const add = (id: string, guideline: string, status: Status, message: string) =>
     results.push({ id, guideline, status, message });
 
-  const repoRes = await api<Obj>(base);
+  const repoRes = await api<Repo>(base);
   if (repoRes.status !== 200 || !repoRes.data)
     throw new Error(
       `Cannot read ${owner}/${repo} (HTTP ${repoRes.status}). Check the name and \`gh auth status\`.`,
@@ -54,7 +81,7 @@ export async function repoCheck(api: Api, opts: RepoCheckOptions): Promise<Check
   const noAdmin = "requires admin access to verify";
 
   // REPO-08 / Actions policy
-  const perms = await api<Obj>(`${base}/actions/permissions`);
+  const perms = await api<ActionsPolicy>(`${base}/actions/permissions`);
   if (perms.status === 200 && perms.data) {
     if (perms.data.enabled === false)
       add(
@@ -80,7 +107,7 @@ export async function repoCheck(api: Api, opts: RepoCheckOptions): Promise<Check
   } else add("actions-sha-pinning", "REPO-08", "unknown", `Actions policy ${noAdmin}.`);
 
   // REPO-07
-  const wfPerms = await api<Obj>(`${base}/actions/permissions/workflow`);
+  const wfPerms = await api<WorkflowPermissions>(`${base}/actions/permissions/workflow`);
   if (wfPerms.status === 200 && wfPerms.data) {
     const problems: string[] = [];
     if (wfPerms.data.default_workflow_permissions !== "read")
@@ -100,7 +127,7 @@ export async function repoCheck(api: Api, opts: RepoCheckOptions): Promise<Check
 
   // REPO-02 (org only)
   if (isOrg) {
-    const org = await api<Obj>(`orgs/${owner}`);
+    const org = await api<{ two_factor_requirement_enabled?: boolean | null }>(`orgs/${owner}`);
     const tfa = org.data?.two_factor_requirement_enabled;
     if (tfa === true) add("org-2fa", "REPO-02", "pass", `Organization ${owner} requires 2FA.`);
     else if (tfa === false)
@@ -117,7 +144,7 @@ export async function repoCheck(api: Api, opts: RepoCheckOptions): Promise<Check
   else add("vulnerability-alerts", "REPO-09", "unknown", `Dependabot alerts ${noAdmin}.`);
 
   // REL-03
-  const imm = await api<Obj>(`${base}/immutable-releases`);
+  const imm = await api<{ enabled?: boolean }>(`${base}/immutable-releases`);
   if (imm.status === 200 && imm.data?.enabled)
     add("immutable-releases", "REL-03", "pass", "Immutable releases are enabled.");
   else if ((imm.status === 404 || (imm.status === 200 && imm.data?.enabled === false)) && isAdmin)
@@ -133,9 +160,9 @@ export async function repoCheck(api: Api, opts: RepoCheckOptions): Promise<Check
   await checkEnvironment(api, base, envName, defaultBranch, add);
 
   // GHA-06: repo / org secrets
-  const repoSecrets = await api<Obj>(`${base}/actions/secrets`);
+  const repoSecrets = await api<Secrets>(`${base}/actions/secrets`);
   if (repoSecrets.status === 200 && repoSecrets.data) {
-    const names: string[] = (repoSecrets.data.secrets ?? []).map((s: Obj) => s.name);
+    const names = (repoSecrets.data.secrets ?? []).map((s) => s.name);
     add(
       "repo-secrets",
       "GHA-06",
@@ -146,9 +173,9 @@ export async function repoCheck(api: Api, opts: RepoCheckOptions): Promise<Check
     );
   } else add("repo-secrets", "GHA-06", "unknown", `Repository secrets ${noAdmin}.`);
   if (isOrg) {
-    const orgSecrets = await api<Obj>(`${base}/actions/organization-secrets`);
+    const orgSecrets = await api<Secrets>(`${base}/actions/organization-secrets`);
     if (orgSecrets.status === 200 && orgSecrets.data) {
-      const names: string[] = (orgSecrets.data.secrets ?? []).map((s: Obj) => s.name);
+      const names = (orgSecrets.data.secrets ?? []).map((s) => s.name);
       add(
         "org-secrets",
         "GHA-06",
@@ -173,12 +200,12 @@ async function checkEnvironment(
   defaultBranch: string,
   add: (id: string, g: string, s: Status, m: string) => void,
 ) {
-  const envs = await api<Obj>(`${base}/environments?per_page=100`);
+  const envs = await api<{ environments?: Environment[] }>(`${base}/environments?per_page=100`);
   if (envs.status !== 200 || !envs.data) {
     add("release-environment", "REL-05", "unknown", "Could not list environments.");
     return;
   }
-  const env = (envs.data.environments ?? []).find((e: Obj) => e.name === envName);
+  const env = (envs.data.environments ?? []).find((e) => e.name === envName);
   if (!env) {
     add(
       "release-environment",
@@ -189,7 +216,7 @@ async function checkEnvironment(
     return;
   }
 
-  const reviewers = (env.protection_rules ?? []).find((r: Obj) => r.type === "required_reviewers");
+  const reviewers = (env.protection_rules ?? []).find((r) => r.type === "required_reviewers");
   if (reviewers && (reviewers.reviewers ?? []).length > 0) {
     if (reviewers.prevent_self_review === true)
       add(
@@ -206,18 +233,16 @@ async function checkEnvironment(
         `\`${envName}\` has required reviewers but allows self-review; turn on "Prevent self-review".`,
       );
   } else {
-    const custom = await api<Obj>(
+    const custom = await api<ProtectionApps>(
       `${base}/environments/${encodeURIComponent(envName)}/deployment_protection_rules`,
     );
-    const apps = (custom.data?.custom_deployment_protection_rules ?? []).filter(
-      (r: Obj) => r.enabled,
-    );
+    const apps = (custom.data?.custom_deployment_protection_rules ?? []).filter((r) => r.enabled);
     if (apps.length)
       add(
         "release-reviewers",
         "REL-05",
         "pass",
-        `\`${envName}\` approval is delegated to App(s) ${apps.map((r: Obj) => r.app?.slug).join(", ")} (REL-07); make sure they require a second person.`,
+        `\`${envName}\` approval is delegated to App(s) ${apps.map((r) => r.app?.slug).join(", ")} (REL-07); make sure they require a second person.`,
       );
     else
       add(
@@ -244,12 +269,12 @@ async function checkEnvironment(
       `\`${envName}\` deploys only from protected branches.`,
     );
   else {
-    const pol = await api<Obj>(
+    const pol = await api<BranchPolicies>(
       `${base}/environments/${encodeURIComponent(envName)}/deployment-branch-policies?per_page=100`,
     );
-    const names: string[] = (pol.data?.branch_policies ?? [])
-      .filter((p: Obj) => (p.type ?? "branch") === "branch")
-      .map((p: Obj) => p.name);
+    const names = (pol.data?.branch_policies ?? [])
+      .filter((p) => (p.type ?? "branch") === "branch")
+      .map((p) => p.name);
     if (names.length && names.every((n) => n === defaultBranch))
       add(
         "release-branches",
@@ -290,7 +315,8 @@ async function checkRules(
   const probe = await api<unknown>(`${base}/rulesets?includes_parents=true&per_page=100`);
   if (probe.status === 403) {
     const why =
-      (probe.data as Obj | null)?.message ?? "Rulesets are not available for this repository.";
+      (probe.data as { message?: string } | null)?.message ??
+      "Rulesets are not available for this repository.";
     for (const [id, g] of [
       ["default-branch-ruleset", "REPO-03"],
       ["blocked-branches", "REPO-04"],

@@ -78,7 +78,7 @@ and `zizmor.yml` by default, plus `ci.yml` and `release.yml` on request.
 ## Development
 
 ```sh
-bun run check    # type check, format check, oxlint, tests, strict self-audit
+bun run check    # format check, bun lint, type check, tests, strict self-audit
 bun run format   # format the code and docs with bun fmt
 zizmor .         # this repo follows its own rules
 ```

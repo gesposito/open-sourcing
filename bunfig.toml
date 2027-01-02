@@ -12,3 +12,21 @@ printWidth = 100
 # references/README.md: bun fmt would rewrite the Markdown template inside its
 # code fence, which readers copy as it is.
 ignorePatterns = [".claude/**", "references/README.md"]
+
+[lint]
+# Run `bun lint`. No script has this name: on Bun before 1.5 it would call itself without end.
+# A warning fails the run as well.
+maxWarnings = 0
+typeAware = false
+
+[lint.categories]
+# On top of Bun's defaults.
+correctness = "error"
+
+[lint.rules]
+# The type check covers imports.
+"import/*" = "off"
+
+[[lint.overrides]]
+files = ["**/*.test.*", "**/test/**", "**/tests/**", "**/__tests__/**", "**/e2e/**"]
+rules = { "@typescript-eslint/no-explicit-any" = "off" }
