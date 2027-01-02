@@ -360,7 +360,7 @@ describe("repo-check", () => {
       },
     });
     const scope = { kind: "repo" as const, owner: "o", repo: "r" };
-    expect(planRulesets(api, scope, renderRulesets({ scope }))).rejects.toThrow(
+    await expect(planRulesets(api, scope, renderRulesets({ scope }))).rejects.toThrow(
       "Upgrade to GitHub Pro",
     );
   });
