@@ -17,9 +17,9 @@
     "format:check": "bun fmt --check",
     "check": "bun run typecheck && bun run format:check && bun run lint && bun test && bun src/cli.ts audit . --strict"
   },
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "devDependencies": {
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "oxlint": "1.97.0",
     "typescript": "7.0.2"
   }

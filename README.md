@@ -83,7 +83,7 @@ bun run format   # format the code and docs with bun fmt
 zizmor .         # this repo follows its own rules
 ```
 
-`mise.toml` and `packageManager` in `package.json` pin Bun 1.4.5, and CI installs the
+`mise.toml` and `packageManager` in `package.json` pin Bun 1.5.0, and CI installs the
 same version. `bunfig.toml` applies a 7-day dependency cooldown (DEP-02) and makes
 `bun add` write exact versions.
 
